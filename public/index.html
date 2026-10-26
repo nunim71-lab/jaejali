@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>페이스북 게시 도우미</title>
+<title>게시 도우미</title>
 <style>
   :root { --bg:#f0f2f5; --card:#fff; --text:#1c1e21; --muted:#65676b; --line:#dddfe2; --brand:#1877f2; --ok:#2e7d32; --err:#c62828; }
   @media (prefers-color-scheme: dark) {
@@ -34,13 +34,22 @@
   li:first-child { border-top:0; }
   li .when { color:var(--muted); font-size:13px; }
   li .msg { white-space:pre-wrap; word-break:break-word; }
+  .targets { display:flex; gap:16px; flex-wrap:wrap; }
+  .targets label { font-weight:normal; margin:0; display:flex; gap:6px; align-items:center; }
+  .conn { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; }
+  .conn .state { color:var(--muted); font-size:14px; }
+  .conn .state.ok { color:var(--ok); } .conn .state.err { color:var(--err); }
+  a.button { background:#03c75a; color:#fff; border-radius:8px; padding:6px 12px; text-decoration:none; font-weight:600; white-space:nowrap; }
+  .result { margin:4px 0; }
+  .result.ok { color:var(--ok); } .result.err { color:var(--err); }
+  .result a { color:inherit; }
   .hidden { display:none; }
 </style>
 </head>
 <body>
 <main>
-  <h1>페이스북 게시 도우미</h1>
-  <p class="sub" id="pageInfo">페이지 연결 확인 중…</p>
+  <h1>게시 도우미</h1>
+  <p class="sub">글을 쓰면 페이스북 페이지와 네이버 카페에 대신 올려드려요.</p>
 
   <section class="card hidden" id="pwCard">
     <label for="pw">앱 비밀번호</label>
@@ -50,21 +59,44 @@
     </div>
   </section>
 
+  <section class="card">
+    <strong>연결 상태</strong>
+    <div class="conn hidden" id="fbConn"><span>페이스북 페이지</span><span class="state" id="fbState">확인 중…</span></div>
+    <div class="conn hidden" id="naverConn">
+      <span>네이버 카페</span>
+      <span class="row"><span class="state" id="naverState">확인 중…</span><a class="button" id="naverLogin" href="/naver/login">네이버 로그인</a></span>
+    </div>
+    <div class="hint" id="noneConn">확인 중…</div>
+  </section>
+
   <form class="card" id="postForm">
+    <label>올릴 곳</label>
+    <div class="targets">
+      <label class="hidden" id="fbTarget"><input type="checkbox" name="target" value="facebook" checked> 페이스북 페이지</label>
+      <label class="hidden" id="naverTarget"><input type="checkbox" name="target" value="naver" checked> 네이버 카페</label>
+    </div>
+
+    <div id="titleBox" class="hidden">
+      <label for="title">카페 글 제목</label>
+      <input type="text" id="title" placeholder="비워두면 글의 첫 줄이 제목이 됩니다">
+    </div>
+
     <label for="message">올릴 글</label>
-    <textarea id="message" placeholder="페이스북에 올릴 내용을 입력하세요"></textarea>
+    <textarea id="message" placeholder="올릴 내용을 입력하세요"></textarea>
     <div class="hint"><span id="count">0</span>자</div>
 
     <label for="link">링크 (선택)</label>
     <input type="url" id="link" placeholder="https://">
 
-    <label for="image">사진 (선택)</label>
-    <input type="file" id="image" accept="image/*">
-    <div class="hint">사진을 넣으면 링크는 무시되고 사진 게시물로 올라갑니다.</div>
+    <div id="fbOnly">
+      <label for="image">사진 (선택 · 페이스북만)</label>
+      <input type="file" id="image" accept="image/*">
+      <div class="hint">사진을 넣으면 링크는 무시되고 사진 게시물로 올라갑니다.</div>
 
-    <label class="row" style="font-weight:normal"><input type="checkbox" id="scheduleOn"> 예약 게시</label>
-    <input type="datetime-local" id="scheduleAt" class="hidden">
-    <div class="hint hidden" id="scheduleHint">지금으로부터 최소 10분 이후로 설정하세요.</div>
+      <label class="row" style="font-weight:normal"><input type="checkbox" id="scheduleOn"> 예약 게시 (페이스북만)</label>
+      <input type="datetime-local" id="scheduleAt" class="hidden">
+      <div class="hint hidden" id="scheduleHint">지금으로부터 최소 10분 이후로 설정하세요.</div>
+    </div>
 
     <div class="row" style="margin-top:16px">
       <button type="submit" id="submitBtn">게시하기</button>
@@ -72,9 +104,9 @@
     <div class="status" id="status"></div>
   </form>
 
-  <section class="card">
+  <section class="card hidden" id="scheduledCard">
     <div class="row" style="justify-content:space-between">
-      <strong>예약된 게시물</strong>
+      <strong>페이스북 예약 게시물</strong>
       <button class="secondary" id="refreshBtn" type="button">새로고침</button>
     </div>
     <ul id="scheduledList"><li class="when">불러오는 중…</li></ul>
@@ -82,6 +114,7 @@
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+const NAMES = { facebook: '페이스북 페이지', naver: '네이버 카페' };
 let password = '';
 try { password = sessionStorage.getItem('appPassword') || ''; } catch {}
 
@@ -91,25 +124,61 @@ async function api(path, options = {}) {
     headers: { 'Content-Type': 'application/json', 'X-App-Password': password, ...(options.headers || {}) },
   });
   const data = await res.json().catch(() => ({}));
-  if (data.needPassword) { $('pwCard').classList.remove('hidden'); }
+  if (data.needPassword) $('pwCard').classList.remove('hidden');
   if (!res.ok) throw new Error(data.error || `요청 실패 (${res.status})`);
   return data;
 }
 
-function setStatus(text, kind) {
-  $('status').textContent = text;
-  $('status').className = 'status ' + (kind || '');
+function setState(el, text, kind) {
+  el.textContent = text;
+  el.className = 'state ' + (kind || '');
 }
 
-async function loadPage() {
+function selectedTargets() {
+  return [...document.querySelectorAll('input[name=target]:checked')]
+    .filter((el) => !el.closest('label').classList.contains('hidden'))
+    .map((el) => el.value);
+}
+
+function updateForm() {
+  const targets = selectedTargets();
+  $('titleBox').classList.toggle('hidden', !targets.includes('naver'));
+  $('fbOnly').classList.toggle('hidden', !targets.includes('facebook'));
+  const scheduling = targets.includes('facebook') && $('scheduleOn').checked;
+  $('scheduleAt').classList.toggle('hidden', !scheduling);
+  $('scheduleHint').classList.toggle('hidden', !scheduling);
+  $('submitBtn').textContent = scheduling ? '예약하기' : '게시하기';
+}
+
+async function loadStatus() {
+  let status;
   try {
-    const { page } = await api('/api/page');
-    $('pageInfo').textContent = `연결된 페이지: ${page.name}`;
-    $('pwCard').classList.add('hidden');
+    status = await api('/api/status');
   } catch (err) {
-    $('pageInfo').textContent = `페이지 연결 실패: ${err.message}`;
+    $('noneConn').textContent = `상태 확인 실패: ${err.message}`;
+    return;
   }
-  loadScheduled();
+  $('pwCard').classList.add('hidden');
+  $('noneConn').classList.toggle('hidden', Boolean(status.facebook || status.naver));
+  $('noneConn').textContent = '설정된 곳이 없습니다. README를 보고 .env 파일을 채워주세요.';
+
+  if (status.facebook) {
+    $('fbConn').classList.remove('hidden');
+    $('fbTarget').classList.remove('hidden');
+    $('scheduledCard').classList.remove('hidden');
+    if (status.facebook.connected) setState($('fbState'), `연결됨 (${status.facebook.name})`, 'ok');
+    else setState($('fbState'), `연결 실패: ${status.facebook.error}`, 'err');
+    loadScheduled();
+  }
+  if (status.naver) {
+    $('naverConn').classList.remove('hidden');
+    $('naverTarget').classList.remove('hidden');
+    $('naverLogin').href = '/naver/login?pw=' + encodeURIComponent(password);
+    $('naverLogin').textContent = status.naver.connected ? '다시 로그인' : '네이버 로그인';
+    if (status.naver.connected) setState($('naverState'), '로그인됨', 'ok');
+    else setState($('naverState'), '로그인 필요', 'err');
+  }
+  updateForm();
 }
 
 async function loadScheduled() {
@@ -158,55 +227,88 @@ function readFileBase64(file) {
   });
 }
 
-$('message').addEventListener('input', () => { $('count').textContent = $('message').value.length; });
+function showResults(results) {
+  const box = $('status');
+  box.className = 'status';
+  box.innerHTML = '';
+  for (const [target, r] of Object.entries(results)) {
+    const div = document.createElement('div');
+    div.className = 'result ' + (r.ok ? 'ok' : 'err');
+    if (r.ok) {
+      div.textContent = `✅ ${NAMES[target]}: ${r.scheduled ? '예약 완료' : '게시 완료'} `;
+      if (r.url) {
+        const a = document.createElement('a');
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '글 보기';
+        div.append(a);
+      }
+    } else {
+      div.textContent = `❌ ${NAMES[target]}: ${r.error}`;
+    }
+    box.append(div);
+  }
+}
 
-$('scheduleOn').addEventListener('change', () => {
-  const on = $('scheduleOn').checked;
-  $('scheduleAt').classList.toggle('hidden', !on);
-  $('scheduleHint').classList.toggle('hidden', !on);
-  $('submitBtn').textContent = on ? '예약하기' : '게시하기';
-});
+$('message').addEventListener('input', () => { $('count').textContent = $('message').value.length; });
+$('scheduleOn').addEventListener('change', updateForm);
+document.querySelectorAll('input[name=target]').forEach((el) => el.addEventListener('change', updateForm));
+$('refreshBtn').addEventListener('click', loadScheduled);
 
 $('pwBtn').addEventListener('click', () => {
   password = $('pw').value;
   try { sessionStorage.setItem('appPassword', password); } catch {}
-  loadPage();
+  loadStatus();
 });
-
-$('refreshBtn').addEventListener('click', loadScheduled);
 
 $('postForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const targets = selectedTargets();
   const message = $('message').value;
   const link = $('link').value.trim();
-  const file = $('image').files[0];
-  if (!message.trim() && !link && !file) { setStatus('올릴 내용을 입력하세요.', 'err'); return; }
+  const useFb = targets.includes('facebook');
+  const file = useFb ? $('image').files[0] : undefined;
+  if (!targets.length) { $('status').className = 'status err'; $('status').textContent = '올릴 곳을 선택하세요.'; return; }
+  if (!message.trim() && !link && !file) { $('status').className = 'status err'; $('status').textContent = '올릴 내용을 입력하세요.'; return; }
 
-  const body = { message, link };
-  if ($('scheduleOn').checked) {
-    if (!$('scheduleAt').value) { setStatus('예약 시각을 선택하세요.', 'err'); return; }
+  const body = { targets, title: $('title').value, message, link };
+  if (useFb && $('scheduleOn').checked) {
+    if (!$('scheduleAt').value) { $('status').className = 'status err'; $('status').textContent = '예약 시각을 선택하세요.'; return; }
     body.scheduleAt = new Date($('scheduleAt').value).toISOString();
+    if (targets.includes('naver') && !confirm('네이버 카페는 예약이 안 돼서 카페에는 올라가지 않아요. 페이스북만 예약할까요?')) return;
+    body.targets = ['facebook'];
+  } else if (!confirm(`${targets.map((t) => NAMES[t]).join(', ')}에 지금 바로 올릴까요?`)) {
+    return;
   }
-  if (!body.scheduleAt && !confirm('지금 바로 페이스북에 게시할까요?')) return;
 
   $('submitBtn').disabled = true;
-  setStatus('올리는 중…');
+  $('status').className = 'status';
+  $('status').textContent = '올리는 중…';
   try {
     if (file) body.image = { name: file.name, type: file.type, base64: await readFileBase64(file) };
-    const result = await api('/api/posts', { method: 'POST', body: JSON.stringify(body) });
-    setStatus(result.scheduled ? `예약 완료! (게시물 ID ${result.id})` : `게시 완료! (게시물 ID ${result.id})`, 'ok');
-    $('postForm').reset();
-    $('count').textContent = '0';
-    $('scheduleOn').dispatchEvent(new Event('change'));
-    if (result.scheduled) loadScheduled();
+    const { results } = await api('/api/posts', { method: 'POST', body: JSON.stringify(body) });
+    showResults(results);
+    if (Object.values(results).every((r) => r.ok)) {
+      $('postForm').reset();
+      $('count').textContent = '0';
+      updateForm();
+    }
+    if (results.facebook?.scheduled) loadScheduled();
   } catch (err) {
-    setStatus(`실패: ${err.message}`, 'err');
+    $('status').className = 'status err';
+    $('status').textContent = `실패: ${err.message}`;
   } finally {
     $('submitBtn').disabled = false;
   }
 });
 
-loadPage();
+const naverMsg = {
+  ok: '네이버 로그인 완료!',
+  failed: '네이버 로그인에 실패했어요. 다시 시도해주세요.',
+  password: '앱 비밀번호를 먼저 입력해주세요.',
+  'not-configured': '네이버 카페 설정이 없습니다. .env 파일을 확인해주세요.',
+}[new URLSearchParams(location.search).get('naver')];
+if (naverMsg) { alert(naverMsg); history.replaceState(null, '', '/'); }
+
+loadStatus();
 </script>
 </body>
 </html>

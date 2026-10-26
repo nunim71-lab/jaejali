@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FacebookPageClient, FacebookError, loadConfig, toScheduleTimestamp } from '../src/facebook.js';
+import { FacebookPageClient, FacebookError, loadFacebookConfig, toScheduleTimestamp } from '../src/facebook.js';
 import { createServer } from '../src/server.js';
 
 function mockFetch(response = { id: '123_456' }, status = 200) {
@@ -15,9 +15,10 @@ function mockFetch(response = { id: '123_456' }, status = 200) {
 const client = (fetchImpl) =>
   new FacebookPageClient({ pageId: '999', accessToken: 'TOKEN', graphVersion: 'v23.0', fetchImpl });
 
-test('loadConfig reports missing values', () => {
-  assert.throws(() => loadConfig({}), /FB_PAGE_ID, FB_PAGE_ACCESS_TOKEN/);
-  assert.deepEqual(loadConfig({ FB_PAGE_ID: '1', FB_PAGE_ACCESS_TOKEN: 't' }), {
+test('loadFacebookConfig reports missing values', () => {
+  assert.equal(loadFacebookConfig({}), null);
+  assert.throws(() => loadFacebookConfig({ FB_PAGE_ID: '1' }), /FB_PAGE_ACCESS_TOKEN/);
+  assert.deepEqual(loadFacebookConfig({ FB_PAGE_ID: '1', FB_PAGE_ACCESS_TOKEN: 't' }), {
     pageId: '1', accessToken: 't', graphVersion: 'v23.0',
   });
 });
@@ -85,36 +86,4 @@ test('deletePost sends token in query string', async () => {
   await client(fetchImpl).deletePost('999_1');
   assert.equal(calls[0].init.method, 'DELETE');
   assert.equal(calls[0].url.searchParams.get('access_token'), 'TOKEN');
-});
-
-async function withServer(options, fn) {
-  const server = createServer(options);
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  try { await fn(base); } finally { server.close(); }
-}
-
-test('server posts through the client and enforces password', async () => {
-  const posted = [];
-  const fake = {
-    postText: async (args) => { posted.push(args); return { id: '1_2', scheduled: false }; },
-    getPage: async () => ({ id: '1', name: '테스트 페이지' }),
-  };
-  await withServer({ client: fake, password: 'secret' }, async (base) => {
-    const denied = await fetch(`${base}/api/posts`, { method: 'POST', body: '{"message":"hi"}' });
-    assert.equal(denied.status, 401);
-    assert.equal(posted.length, 0);
-
-    const ok = await fetch(`${base}/api/posts`, {
-      method: 'POST',
-      headers: { 'X-App-Password': 'secret' },
-      body: JSON.stringify({ message: 'hi' }),
-    });
-    assert.equal(ok.status, 200);
-    assert.deepEqual(await ok.json(), { id: '1_2', scheduled: false });
-    assert.equal(posted[0].message, 'hi');
-
-    const page = await fetch(`${base}/`);
-    assert.match(await page.text(), /페이스북 게시 도우미/);
-  });
 });

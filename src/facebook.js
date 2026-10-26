@@ -15,12 +15,14 @@ export class FacebookError extends Error {
   }
 }
 
-export function loadConfig(env = process.env) {
+// FB_PAGE_ID와 토큰이 둘 다 없으면 페이스북은 사용하지 않는 것으로 보고 null 반환
+export function loadFacebookConfig(env = process.env) {
   const config = {
     pageId: (env.FB_PAGE_ID || '').trim(),
     accessToken: (env.FB_PAGE_ACCESS_TOKEN || '').trim(),
     graphVersion: (env.FB_GRAPH_VERSION || 'v23.0').trim(),
   };
+  if (!config.pageId && !config.accessToken) return null;
   const missing = [];
   if (!config.pageId) missing.push('FB_PAGE_ID');
   if (!config.accessToken) missing.push('FB_PAGE_ACCESS_TOKEN');

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>페이스북 게시 도우미</title>
+<style>
+  :root { --bg:#f0f2f5; --card:#fff; --text:#1c1e21; --muted:#65676b; --line:#dddfe2; --brand:#1877f2; --ok:#2e7d32; --err:#c62828; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#18191a; --card:#242526; --text:#e4e6eb; --muted:#b0b3b8; --line:#3a3b3c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width:600px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  label { display:block; font-weight:600; margin:12px 0 6px; }
+  label:first-child { margin-top:0; }
+  textarea, input[type=text], input[type=url], input[type=password], input[type=datetime-local] {
+    width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; background:transparent; color:inherit; font:inherit;
+  }
+  textarea { min-height:160px; resize:vertical; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .hint { color:var(--muted); font-size:13px; margin-top:4px; }
+  button { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--brand); border:1px solid var(--line); padding:6px 12px; }
+  button:disabled { opacity:.6; cursor:default; }
+  .status { margin-top:12px; min-height:1.5em; }
+  .status.ok { color:var(--ok); } .status.err { color:var(--err); }
+  #pageInfo { color:var(--muted); }
+  ul { list-style:none; padding:0; margin:0; }
+  li { border-top:1px solid var(--line); padding:10px 0; display:flex; gap:8px; justify-content:space-between; align-items:flex-start; }
+  li:first-child { border-top:0; }
+  li .when { color:var(--muted); font-size:13px; }
+  li .msg { white-space:pre-wrap; word-break:break-word; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>페이스북 게시 도우미</h1>
+  <p class="sub" id="pageInfo">페이지 연결 확인 중…</p>
+
+  <section class="card hidden" id="pwCard">
+    <label for="pw">앱 비밀번호</label>
+    <div class="row">
+      <input type="password" id="pw" style="flex:1">
+      <button id="pwBtn" type="button">확인</button>
+    </div>
+  </section>
+
+  <form class="card" id="postForm">
+    <label for="message">올릴 글</label>
+    <textarea id="message" placeholder="페이스북에 올릴 내용을 입력하세요"></textarea>
+    <div class="hint"><span id="count">0</span>자</div>
+
+    <label for="link">링크 (선택)</label>
+    <input type="url" id="link" placeholder="https://">
+
+    <label for="image">사진 (선택)</label>
+    <input type="file" id="image" accept="image/*">
+    <div class="hint">사진을 넣으면 링크는 무시되고 사진 게시물로 올라갑니다.</div>
+
+    <label class="row" style="font-weight:normal"><input type="checkbox" id="scheduleOn"> 예약 게시</label>
+    <input type="datetime-local" id="scheduleAt" class="hidden">
+    <div class="hint hidden" id="scheduleHint">지금으로부터 최소 10분 이후로 설정하세요.</div>
+
+    <div class="row" style="margin-top:16px">
+      <button type="submit" id="submitBtn">게시하기</button>
+    </div>
+    <div class="status" id="status"></div>
+  </form>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <strong>예약된 게시물</strong>
+      <button class="secondary" id="refreshBtn" type="button">새로고침</button>
+    </div>
+    <ul id="scheduledList"><li class="when">불러오는 중…</li></ul>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let password = '';
+try { password = sessionStorage.getItem('appPassword') || ''; } catch {}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', 'X-App-Password': password, ...(options.headers || {}) },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (data.needPassword) { $('pwCard').classList.remove('hidden'); }
+  if (!res.ok) throw new Error(data.error || `요청 실패 (${res.status})`);
+  return data;
+}
+
+function setStatus(text, kind) {
+  $('status').textContent = text;
+  $('status').className = 'status ' + (kind || '');
+}
+
+async function loadPage() {
+  try {
+    const { page } = await api('/api/page');
+    $('pageInfo').textContent = `연결된 페이지: ${page.name}`;
+    $('pwCard').classList.add('hidden');
+  } catch (err) {
+    $('pageInfo').textContent = `페이지 연결 실패: ${err.message}`;
+  }
+  loadScheduled();
+}
+
+async function loadScheduled() {
+  const list = $('scheduledList');
+  try {
+    const { posts } = await api('/api/scheduled');
+    list.innerHTML = '';
+    if (!posts.length) { list.innerHTML = '<li class="when">예약된 게시물이 없습니다.</li>'; return; }
+    for (const p of posts) {
+      const li = document.createElement('li');
+      const text = document.createElement('div');
+      const when = document.createElement('div');
+      when.className = 'when';
+      when.textContent = new Date(p.scheduled_publish_time * 1000).toLocaleString('ko-KR');
+      const msg = document.createElement('div');
+      msg.className = 'msg';
+      msg.textContent = p.message || '(사진/링크 게시물)';
+      text.append(when, msg);
+      const del = document.createElement('button');
+      del.className = 'secondary';
+      del.type = 'button';
+      del.textContent = '취소';
+      del.onclick = async () => {
+        if (!confirm('이 예약 게시물을 취소(삭제)할까요?')) return;
+        try { await api('/api/posts/' + encodeURIComponent(p.id), { method: 'DELETE' }); loadScheduled(); }
+        catch (err) { alert(err.message); }
+      };
+      li.append(text, del);
+      list.append(li);
+    }
+  } catch (err) {
+    list.innerHTML = '';
+    const li = document.createElement('li');
+    li.className = 'when';
+    li.textContent = `불러오기 실패: ${err.message}`;
+    list.append(li);
+  }
+}
+
+function readFileBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+$('message').addEventListener('input', () => { $('count').textContent = $('message').value.length; });
+
+$('scheduleOn').addEventListener('change', () => {
+  const on = $('scheduleOn').checked;
+  $('scheduleAt').classList.toggle('hidden', !on);
+  $('scheduleHint').classList.toggle('hidden', !on);
+  $('submitBtn').textContent = on ? '예약하기' : '게시하기';
+});
+
+$('pwBtn').addEventListener('click', () => {
+  password = $('pw').value;
+  try { sessionStorage.setItem('appPassword', password); } catch {}
+  loadPage();
+});
+
+$('refreshBtn').addEventListener('click', loadScheduled);
+
+$('postForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const message = $('message').value;
+  const link = $('link').value.trim();
+  const file = $('image').files[0];
+  if (!message.trim() && !link && !file) { setStatus('올릴 내용을 입력하세요.', 'err'); return; }
+
+  const body = { message, link };
+  if ($('scheduleOn').checked) {
+    if (!$('scheduleAt').value) { setStatus('예약 시각을 선택하세요.', 'err'); return; }
+    body.scheduleAt = new Date($('scheduleAt').value).toISOString();
+  }
+  if (!body.scheduleAt && !confirm('지금 바로 페이스북에 게시할까요?')) return;
+
+  $('submitBtn').disabled = true;
+  setStatus('올리는 중…');
+  try {
+    if (file) body.image = { name: file.name, type: file.type, base64: await readFileBase64(file) };
+    const result = await api('/api/posts', { method: 'POST', body: JSON.stringify(body) });
+    setStatus(result.scheduled ? `예약 완료! (게시물 ID ${result.id})` : `게시 완료! (게시물 ID ${result.id})`, 'ok');
+    $('postForm').reset();
+    $('count').textContent = '0';
+    $('scheduleOn').dispatchEvent(new Event('change'));
+    if (result.scheduled) loadScheduled();
+  } catch (err) {
+    setStatus(`실패: ${err.message}`, 'err');
+  } finally {
+    $('submitBtn').disabled = false;
+  }
+});
+
+loadPage();
+</script>
+</body>
+</html>

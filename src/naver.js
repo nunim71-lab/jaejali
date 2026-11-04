@@ -39,6 +39,18 @@ export function loadNaverConfig(env = process.env, { baseUrl = 'http://127.0.0.1
   return config;
 }
 
+// 카페 게시판 주소에서 카페 번호(clubid)와 게시판 번호(menuid)를 찾음
+// 예: https://cafe.naver.com/f-e/cafes/12345678/menus/3
+//     https://cafe.naver.com/ArticleList.nhn?search.clubid=12345678&search.menuid=3
+export function parseCafeBoardUrl(text = '') {
+  const s = decodeURIComponent(String(text));
+  const modern = s.match(/cafes\/(\d+)\/menus\/(\d+)/);
+  if (modern) return { clubId: modern[1], menuId: modern[2] };
+  const clubId = s.match(/clubid=(\d+)/i)?.[1];
+  const menuId = s.match(/menuid=(\d+)/i)?.[1];
+  return clubId && menuId ? { clubId, menuId } : null;
+}
+
 function escapeHtml(text) {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }

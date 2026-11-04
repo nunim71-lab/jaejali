@@ -87,3 +87,11 @@ test('cafe API errors are reported in Korean', async () => {
   await client.handleCallback('C', 'S');
   await assert.rejects(client.postArticle({ message: '글' }), /네이버 카페 글쓰기 실패: No permission/);
 });
+
+test('board URL parsing (new and old cafe addresses)', async () => {
+  const { parseCafeBoardUrl } = await import('../src/naver.js');
+  assert.deepEqual(parseCafeBoardUrl('https://cafe.naver.com/f-e/cafes/12345678/menus/3?viewType=L'), { clubId: '12345678', menuId: '3' });
+  assert.deepEqual(parseCafeBoardUrl('https://cafe.naver.com/ArticleList.nhn?search.clubid=111&search.menuid=22&search.boardtype=L'), { clubId: '111', menuId: '22' });
+  assert.deepEqual(parseCafeBoardUrl('https://cafe.naver.com/mycafe?iframe_url=/ArticleList.nhn%3Fsearch.clubid=5%26search.menuid=6'), { clubId: '5', menuId: '6' });
+  assert.equal(parseCafeBoardUrl('https://cafe.naver.com/mycafe'), null);
+});

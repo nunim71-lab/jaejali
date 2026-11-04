@@ -79,3 +79,31 @@ test('status and naver login redirect', async () => {
     assert.match(await page.text(), /게시 도우미/);
   });
 });
+
+test('settings can be saved from the screen', async () => {
+  const saved = [];
+  const saveSettings = async (values) => {
+    if (!values.NAVER_CLIENT_SECRET) throw new Error('.env 파일에 NAVER_CLIENT_SECRET 값이 없습니다. README의 네이버 카페 설정을 확인하세요.');
+    saved.push(values);
+    return { facebook: null, naver: { clientId: values.NAVER_CLIENT_ID, clientSecret: 's', clubId: values.NAVER_CAFE_CLUB_ID, menuId: values.NAVER_CAFE_MENU_ID, isLoggedIn: async () => false } };
+  };
+  await withServer({ clients: { facebook: null, naver: null }, saveSettings }, async (base) => {
+    const post = (body) => fetch(`${base}/api/settings`, { method: 'POST', body: JSON.stringify(body) });
+
+    const badUrl = await post({ clientId: 'id', clientSecret: 's', cafeUrl: 'https://cafe.naver.com/mycafe' });
+    assert.equal(badUrl.status, 400);
+    assert.match((await badUrl.json()).error, /게시판 주소/);
+
+    const missing = await post({ clientId: 'id', cafeUrl: 'https://cafe.naver.com/f-e/cafes/9/menus/2' });
+    assert.equal((await missing.json()).error, 'NAVER_CLIENT_SECRET 값이 없습니다. 빈칸을 채워주세요.');
+
+    const ok = await post({ clientId: 'id', clientSecret: 's', cafeUrl: 'https://cafe.naver.com/f-e/cafes/9/menus/2' });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(saved[0], { NAVER_CLIENT_ID: 'id', NAVER_CLIENT_SECRET: 's', NAVER_CAFE_CLUB_ID: '9', NAVER_CAFE_MENU_ID: '2' });
+
+    const settings = await (await fetch(`${base}/api/settings`)).json();
+    assert.deepEqual(settings, { canSave: true, naver: { clientId: 'id', clubId: '9', menuId: '2', hasSecret: true } });
+    const status = await (await fetch(`${base}/api/status`)).json();
+    assert.deepEqual(status.naver, { connected: false });
+  });
+});

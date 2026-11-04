@@ -74,6 +74,22 @@
     </details>
   </section>
 
+  <details class="card hidden" id="settingsCard">
+    <summary><strong>네이버 카페 설정</strong></summary>
+    <div class="hint" style="margin-top:8px">네이버 개발자센터에 등록할 때 아래 두 주소를 그대로 넣으세요.</div>
+    <div class="hint">서비스 URL: <code id="serviceUrl2"></code></div>
+    <div class="hint">Callback URL: <code id="callbackUrl2"></code></div>
+    <label for="sClientId">Client ID</label>
+    <input type="text" id="sClientId" autocomplete="off">
+    <label for="sClientSecret">Client Secret</label>
+    <input type="password" id="sClientSecret" autocomplete="off">
+    <label for="sCafeUrl">글 올릴 게시판 주소</label>
+    <input type="text" id="sCafeUrl" placeholder="카페에서 게시판을 열고 주소창의 주소를 복사해 붙여넣기">
+    <div class="hint" id="sBoard"></div>
+    <div class="row" style="margin-top:12px"><button type="button" id="sSave">저장</button></div>
+    <div class="status" id="sStatus"></div>
+  </details>
+
   <form class="card" id="postForm">
     <label>올릴 곳</label>
     <div class="targets">
@@ -166,9 +182,10 @@ async function loadStatus() {
   }
   $('pwCard').classList.add('hidden');
   $('noneConn').classList.toggle('hidden', Boolean(status.facebook || status.naver));
-  $('noneConn').textContent = '아직 설정된 곳이 없어요. 설명서(README)를 보고 설정 값을 넣어주세요.';
-  $('serviceUrl').textContent = status.setup.serviceUrl;
-  $('callbackUrl').textContent = status.setup.naverCallbackUrl;
+  $('noneConn').textContent = '아직 연결된 곳이 없어요. 아래 [네이버 카페 설정]을 채워주세요.';
+  $('serviceUrl').textContent = $('serviceUrl2').textContent = status.setup.serviceUrl;
+  $('callbackUrl').textContent = $('callbackUrl2').textContent = status.setup.naverCallbackUrl;
+  loadSettingsForm(!status.naver);
 
   if (status.facebook) {
     $('fbConn').classList.remove('hidden');
@@ -272,6 +289,40 @@ $('message').addEventListener('input', () => { $('count').textContent = $('messa
 $('scheduleOn').addEventListener('change', updateForm);
 document.querySelectorAll('input[name=target]').forEach((el) => el.addEventListener('change', updateForm));
 $('refreshBtn').addEventListener('click', loadScheduled);
+
+async function loadSettingsForm(openIt) {
+  try {
+    const s = await api('/api/settings');
+    if (!s.canSave) return;
+    $('settingsCard').classList.remove('hidden');
+    if (openIt) $('settingsCard').open = true;
+    if (s.naver) {
+      $('sClientId').value = s.naver.clientId;
+      $('sClientSecret').placeholder = s.naver.hasSecret ? '저장되어 있음 (바꿀 때만 입력)' : '';
+      $('sBoard').textContent = `지금 설정: 카페 번호 ${s.naver.clubId}, 게시판 번호 ${s.naver.menuId}`;
+    }
+  } catch {}
+}
+
+$('sSave').addEventListener('click', async () => {
+  const st = $('sStatus');
+  st.className = 'status';
+  st.textContent = '저장 중…';
+  try {
+    await api('/api/settings', {
+      method: 'POST',
+      body: JSON.stringify({ clientId: $('sClientId').value, clientSecret: $('sClientSecret').value, cafeUrl: $('sCafeUrl').value }),
+    });
+    st.className = 'status ok';
+    st.textContent = '저장했어요! 이제 위의 초록색 [네이버 로그인] 버튼을 눌러주세요.';
+    $('sClientSecret').value = '';
+    $('sCafeUrl').value = '';
+    loadStatus();
+  } catch (err) {
+    st.className = 'status err';
+    st.textContent = err.message;
+  }
+});
 
 $('naverLogin').addEventListener('click', async (e) => {
   e.preventDefault();

@@ -2,6 +2,7 @@
 // 웹 UI 서버: 브라우저에서 글을 쓰면 페이스북 페이지와 네이버 카페에 대신 올려줍니다.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
@@ -190,6 +191,15 @@ export function createServer({ clients: initialClients, password = '', publicUrl
   });
 }
 
+function findChrome() {
+  const candidates = process.platform === 'win32'
+    ? [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
+        .filter(Boolean)
+        .map((dir) => path.join(dir, 'Google', 'Chrome', 'Application', 'chrome.exe'))
+    : process.platform === 'darwin' ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'] : [];
+  return candidates.find((file) => existsSync(file));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let settings;
   try {
@@ -208,9 +218,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const address = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
     console.log(`게시 도우미 실행 중: ${address}`);
     console.log('이 창을 닫으면 게시 도우미도 꺼집니다.');
-    // 시작.bat 으로 켰을 때는 브라우저를 자동으로 열어줌
+    // start.bat 으로 켰을 때는 브라우저를 자동으로 열어줌 (크롬이 있으면 크롬으로)
     if (process.env.OPEN_BROWSER === '1') {
-      const opener = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', address]]
+      const chrome = findChrome();
+      const opener = chrome ? [chrome, [address]]
+        : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', address]]
         : process.platform === 'darwin' ? ['open', [address]] : ['xdg-open', [address]];
       spawn(opener[0], opener[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
     }

@@ -56,14 +56,21 @@ test('naver cannot be scheduled', async () => {
 });
 
 test('status and naver login redirect', async () => {
-  await withServer({ clients: fakeClients([]), password: 'pw' }, async (base) => {
+  await withServer({ clients: fakeClients([]), password: 'pw', publicUrl: 'https://my-app.onrender.com/' }, async (base) => {
     const status = await (await fetch(`${base}/api/status`, { headers: { 'X-App-Password': 'pw' } })).json();
-    assert.deepEqual(status, { facebook: { connected: true, name: '테스트 페이지' }, naver: { connected: false } });
+    assert.deepEqual(status.facebook, { connected: true, name: '테스트 페이지' });
+    assert.deepEqual(status.naver, { connected: false });
+    assert.equal(status.setup.naverCallbackUrl, 'https://my-app.onrender.com/naver/callback');
 
-    const bad = await fetch(`${base}/naver/login?pw=wrong`, { redirect: 'manual' });
+    const bad = await fetch(`${base}/naver/login?ticket=wrong`, { redirect: 'manual' });
     assert.equal(bad.headers.get('location'), '/?naver=password');
-    const good = await fetch(`${base}/naver/login?pw=pw`, { redirect: 'manual' });
+    const noPw = await fetch(`${base}/api/naver/ticket`, { method: 'POST' });
+    assert.equal(noPw.status, 401);
+    const { ticket } = await (await fetch(`${base}/api/naver/ticket`, { method: 'POST', headers: { 'X-App-Password': 'pw' } })).json();
+    const good = await fetch(`${base}/naver/login?ticket=${ticket}`, { redirect: 'manual' });
     assert.match(good.headers.get('location'), /^https:\/\/nid\.naver\.com\/.*state=[0-9a-f]{32}$/);
+    const reused = await fetch(`${base}/naver/login?ticket=${ticket}`, { redirect: 'manual' });
+    assert.equal(reused.headers.get('location'), '/?naver=password');
 
     const forged = await fetch(`${base}/naver/callback?code=x&state=forged`, { redirect: 'manual' });
     assert.equal(forged.headers.get('location'), '/?naver=failed');

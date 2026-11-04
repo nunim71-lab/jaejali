@@ -15,14 +15,14 @@ export function loadSettings(env = process.env) {
     // .env가 없으면 환경변수만 사용
   }
   const port = Number(env.PORT) || 3000;
+  // 인터넷 서버(Render 등)에 올렸을 때의 주소. 네이버 로그인 후 돌아올 주소를 만드는 데 씁니다.
+  const publicUrl = env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://127.0.0.1:${port}`;
   const fbConfig = loadFacebookConfig(env);
-  const naverConfig = loadNaverConfig(env, { port });
-  if (!fbConfig && !naverConfig) {
-    throw new Error('.env 파일에 페이스북이나 네이버 카페 설정이 없습니다. README의 설정 방법을 확인하세요.');
-  }
+  const naverConfig = loadNaverConfig(env, { baseUrl: publicUrl });
   return {
     host: env.HOST || '127.0.0.1',
     port,
+    publicUrl,
     password: env.APP_PASSWORD || '',
     clients: {
       facebook: fbConfig ? new FacebookPageClient(fbConfig) : null,

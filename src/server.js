@@ -48,9 +48,12 @@ function passwordMatches(given, password) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function createServer({ clients, password = '' }) {
+const TICKET_TTL_MS = 2 * 60 * 1000;
+
+export function createServer({ clients, password = '', publicUrl = 'http://127.0.0.1:3000' }) {
   const { facebook, naver } = clients;
   const naverStates = new Set(); // 네이버 로그인 위조 방지용 state 값
+  const loginTickets = new Map(); // 비밀번호 확인 후 발급하는 일회용 로그인 표 (주소에 비밀번호를 넣지 않기 위함)
 
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -61,10 +64,12 @@ export function createServer({ clients, password = '' }) {
         return res.end(html);
       }
 
-      // 네이버 로그인: 브라우저가 직접 이동하는 주소라 비밀번호는 주소의 pw 값으로 받음
+      // 네이버 로그인: 브라우저가 직접 이동하는 주소라 /api/naver/ticket 에서 받은 일회용 표로 확인
       if (req.method === 'GET' && url.pathname === '/naver/login') {
         if (!naver) return redirect(res, '/?naver=not-configured');
-        if (!passwordMatches(url.searchParams.get('pw'), password)) return redirect(res, '/?naver=password');
+        const expires = loginTickets.get(url.searchParams.get('ticket'));
+        loginTickets.delete(url.searchParams.get('ticket'));
+        if (!expires || expires < Date.now()) return redirect(res, '/?naver=password');
         const state = randomBytes(16).toString('hex');
         naverStates.add(state);
         return redirect(res, naver.authorizeUrl(state));
@@ -88,9 +93,20 @@ export function createServer({ clients, password = '' }) {
         return sendJson(res, 401, { error: '비밀번호가 필요합니다.', needPassword: true });
       }
 
-      // 화면에 보여줄 연결 상태
+      if (req.method === 'POST' && url.pathname === '/api/naver/ticket') {
+        const ticket = randomBytes(16).toString('hex');
+        loginTickets.set(ticket, Date.now() + TICKET_TTL_MS);
+        return sendJson(res, 200, { ticket });
+      }
+
+      // 화면에 보여줄 연결 상태 (+ 처음 설정할 때 필요한 주소)
       if (req.method === 'GET' && url.pathname === '/api/status') {
-        const status = { facebook: null, naver: null };
+        const base = publicUrl.replace(/\/+$/, '');
+        const status = {
+          facebook: null,
+          naver: null,
+          setup: { serviceUrl: base, naverCallbackUrl: naver?.redirectUri || `${base}/naver/callback` },
+        };
         if (facebook) {
           try {
             const page = await facebook.getPage();
@@ -149,9 +165,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(err.message);
     process.exit(1);
   }
-  const { host, port, password, clients } = settings;
-  createServer({ clients, password }).listen(port, host, () => {
+  const { host, port, password, publicUrl, clients } = settings;
+  const localOnly = ['127.0.0.1', 'localhost', '::1'].includes(host);
+  if (!localOnly && !password) {
+    console.error('다른 기기에서 접속할 수 있게(HOST=' + host + ') 하려면 APP_PASSWORD(앱 비밀번호)를 꼭 설정해야 합니다.');
+    process.exit(1);
+  }
+  createServer({ clients, password, publicUrl }).listen(port, host, () => {
     console.log(`게시 도우미 실행 중: http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`);
-    console.log(`사용 중: ${[clients.facebook && '페이스북 페이지', clients.naver && '네이버 카페'].filter(Boolean).join(', ')}`);
+    const using = [clients.facebook && '페이스북 페이지', clients.naver && '네이버 카페'].filter(Boolean);
+    console.log(using.length ? `사용 중: ${using.join(', ')}` : '아직 설정된 곳이 없습니다. 화면에서 안내를 확인하세요.');
   });
 }

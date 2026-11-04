@@ -43,13 +43,13 @@
   .result { margin:4px 0; }
   .result.ok { color:var(--ok); } .result.err { color:var(--err); }
   .result a { color:inherit; }
-  .hidden { display:none; }
+  .hidden { display:none !important; }
 </style>
 </head>
 <body>
 <main>
   <h1>게시 도우미</h1>
-  <p class="sub">글을 쓰면 페이스북 페이지와 네이버 카페에 대신 올려드려요.</p>
+  <p class="sub">글을 한 번 쓰면 네이버 카페와 페이스북에 올려드려요.</p>
 
   <section class="card hidden" id="pwCard">
     <label for="pw">앱 비밀번호</label>
@@ -64,9 +64,14 @@
     <div class="conn hidden" id="fbConn"><span>페이스북 페이지</span><span class="state" id="fbState">확인 중…</span></div>
     <div class="conn hidden" id="naverConn">
       <span>네이버 카페</span>
-      <span class="row"><span class="state" id="naverState">확인 중…</span><a class="button" id="naverLogin" href="/naver/login">네이버 로그인</a></span>
+      <span class="row"><span class="state" id="naverState">확인 중…</span><a class="button" id="naverLogin" href="#">네이버 로그인</a></span>
     </div>
     <div class="hint" id="noneConn">확인 중…</div>
+    <details style="margin-top:8px">
+      <summary class="hint">처음 설정할 때 필요한 주소</summary>
+      <div class="hint">네이버 개발자센터 · 서비스 URL: <code id="serviceUrl"></code></div>
+      <div class="hint">네이버 개발자센터 · Callback URL: <code id="callbackUrl"></code></div>
+    </details>
   </section>
 
   <form class="card" id="postForm">
@@ -74,6 +79,7 @@
     <div class="targets">
       <label class="hidden" id="fbTarget"><input type="checkbox" name="target" value="facebook" checked> 페이스북 페이지</label>
       <label class="hidden" id="naverTarget"><input type="checkbox" name="target" value="naver" checked> 네이버 카페</label>
+      <label id="fbMeTarget"><input type="checkbox" name="target" value="fbme"> 페이스북 내 계정 (복사해서 붙여넣기)</label>
     </div>
 
     <div id="titleBox" class="hidden">
@@ -114,7 +120,7 @@
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-const NAMES = { facebook: '페이스북 페이지', naver: '네이버 카페' };
+const NAMES = { facebook: '페이스북 페이지', naver: '네이버 카페', fbme: '페이스북 내 계정' };
 let password = '';
 try { password = sessionStorage.getItem('appPassword') || ''; } catch {}
 
@@ -160,7 +166,9 @@ async function loadStatus() {
   }
   $('pwCard').classList.add('hidden');
   $('noneConn').classList.toggle('hidden', Boolean(status.facebook || status.naver));
-  $('noneConn').textContent = '설정된 곳이 없습니다. README를 보고 .env 파일을 채워주세요.';
+  $('noneConn').textContent = '아직 설정된 곳이 없어요. 설명서(README)를 보고 설정 값을 넣어주세요.';
+  $('serviceUrl').textContent = status.setup.serviceUrl;
+  $('callbackUrl').textContent = status.setup.naverCallbackUrl;
 
   if (status.facebook) {
     $('fbConn').classList.remove('hidden');
@@ -173,7 +181,6 @@ async function loadStatus() {
   if (status.naver) {
     $('naverConn').classList.remove('hidden');
     $('naverTarget').classList.remove('hidden');
-    $('naverLogin').href = '/naver/login?pw=' + encodeURIComponent(password);
     $('naverLogin').textContent = status.naver.connected ? '다시 로그인' : '네이버 로그인';
     if (status.naver.connected) setState($('naverState'), '로그인됨', 'ok');
     else setState($('naverState'), '로그인 필요', 'err');
@@ -234,7 +241,20 @@ function showResults(results) {
   for (const [target, r] of Object.entries(results)) {
     const div = document.createElement('div');
     div.className = 'result ' + (r.ok ? 'ok' : 'err');
-    if (r.ok) {
+    if (r.manual) {
+      // 페이스북은 개인 계정 자동 게시를 막아둬서, 글을 복사하고 페이스북을 열어주는 것까지만 함
+      div.className = 'result';
+      div.textContent = `👉 ${NAMES[target]}: 아래 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 붙여넣고(Ctrl+V, 맥은 ⌘+V) 게시하세요. `;
+      const a = document.createElement('a');
+      a.className = 'button';
+      a.style.background = 'var(--brand)';
+      a.href = 'https://www.facebook.com/';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = '📋 복사하고 페이스북 열기';
+      a.onclick = () => { navigator.clipboard?.writeText(r.text).catch(() => {}); };
+      div.append(a);
+    } else if (r.ok) {
       div.textContent = `✅ ${NAMES[target]}: ${r.scheduled ? '예약 완료' : '게시 완료'} `;
       if (r.url) {
         const a = document.createElement('a');
@@ -253,6 +273,16 @@ $('scheduleOn').addEventListener('change', updateForm);
 document.querySelectorAll('input[name=target]').forEach((el) => el.addEventListener('change', updateForm));
 $('refreshBtn').addEventListener('click', loadScheduled);
 
+$('naverLogin').addEventListener('click', async (e) => {
+  e.preventDefault();
+  try {
+    const { ticket } = await api('/api/naver/ticket', { method: 'POST' });
+    location.href = '/naver/login?ticket=' + encodeURIComponent(ticket);
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
 $('pwBtn').addEventListener('click', () => {
   password = $('pw').value;
   try { sessionStorage.setItem('appPassword', password); } catch {}
@@ -269,7 +299,8 @@ $('postForm').addEventListener('submit', async (e) => {
   if (!targets.length) { $('status').className = 'status err'; $('status').textContent = '올릴 곳을 선택하세요.'; return; }
   if (!message.trim() && !link && !file) { $('status').className = 'status err'; $('status').textContent = '올릴 내용을 입력하세요.'; return; }
 
-  const body = { targets, title: $('title').value, message, link };
+  const body = { targets: targets.filter((t) => t !== 'fbme'), title: $('title').value, message, link };
+  const fbMe = targets.includes('fbme') ? { ok: true, manual: true, text: [message, link].filter(Boolean).join('\n\n') } : null;
   if (useFb && $('scheduleOn').checked) {
     if (!$('scheduleAt').value) { $('status').className = 'status err'; $('status').textContent = '예약 시각을 선택하세요.'; return; }
     body.scheduleAt = new Date($('scheduleAt').value).toISOString();
@@ -284,7 +315,10 @@ $('postForm').addEventListener('submit', async (e) => {
   $('status').textContent = '올리는 중…';
   try {
     if (file) body.image = { name: file.name, type: file.type, base64: await readFileBase64(file) };
-    const { results } = await api('/api/posts', { method: 'POST', body: JSON.stringify(body) });
+    const { results } = body.targets.length
+      ? await api('/api/posts', { method: 'POST', body: JSON.stringify(body) })
+      : { results: {} };
+    if (fbMe) results.fbme = fbMe;
     showResults(results);
     if (Object.values(results).every((r) => r.ok)) {
       $('postForm').reset();
@@ -303,7 +337,7 @@ $('postForm').addEventListener('submit', async (e) => {
 const naverMsg = {
   ok: '네이버 로그인 완료!',
   failed: '네이버 로그인에 실패했어요. 다시 시도해주세요.',
-  password: '앱 비밀번호를 먼저 입력해주세요.',
+  password: '로그인 시간이 지났어요. [네이버 로그인]을 다시 눌러주세요.',
   'not-configured': '네이버 카페 설정이 없습니다. .env 파일을 확인해주세요.',
 }[new URLSearchParams(location.search).get('naver')];
 if (naverMsg) { alert(naverMsg); history.replaceState(null, '', '/'); }

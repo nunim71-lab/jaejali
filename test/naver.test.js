@@ -34,8 +34,8 @@ async function makeClient(handler) {
 test('loadNaverConfig is optional but complete when set', () => {
   assert.equal(loadNaverConfig({}), null);
   assert.throws(() => loadNaverConfig({ NAVER_CLIENT_ID: 'a' }), /NAVER_CLIENT_SECRET, NAVER_CAFE_CLUB_ID, NAVER_CAFE_MENU_ID/);
-  const cfg = loadNaverConfig({ NAVER_CLIENT_ID: 'a', NAVER_CLIENT_SECRET: 'b', NAVER_CAFE_CLUB_ID: '1', NAVER_CAFE_MENU_ID: '2' }, { port: 4000 });
-  assert.equal(cfg.redirectUri, 'http://127.0.0.1:4000/naver/callback');
+  const cfg = loadNaverConfig({ NAVER_CLIENT_ID: 'a', NAVER_CLIENT_SECRET: 'b', NAVER_CAFE_CLUB_ID: '1', NAVER_CAFE_MENU_ID: '2' }, { baseUrl: 'https://x.onrender.com/' });
+  assert.equal(cfg.redirectUri, 'https://x.onrender.com/naver/callback');
 });
 
 test('subject falls back to first line; content becomes safe HTML', () => {

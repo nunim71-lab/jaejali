@@ -38,6 +38,7 @@ async function main() {
 
   const { clients } = loadSettings();
   const { facebook, naver } = clients;
+  if (!facebook && !naver) throw new Error('.env 파일에 페이스북이나 네이버 카페 설정이 없습니다. README를 확인하세요.');
 
   if (values.check) {
     if (facebook) {

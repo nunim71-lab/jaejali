@@ -20,13 +20,13 @@ export class NaverError extends Error {
 }
 
 // NAVER_CLIENT_ID가 없으면 네이버 카페는 사용하지 않는 것으로 보고 null 반환
-export function loadNaverConfig(env = process.env, { port = 3000 } = {}) {
+export function loadNaverConfig(env = process.env, { baseUrl = 'http://127.0.0.1:3000' } = {}) {
   const config = {
     clientId: (env.NAVER_CLIENT_ID || '').trim(),
     clientSecret: (env.NAVER_CLIENT_SECRET || '').trim(),
     clubId: (env.NAVER_CAFE_CLUB_ID || '').trim(),
     menuId: (env.NAVER_CAFE_MENU_ID || '').trim(),
-    redirectUri: (env.NAVER_REDIRECT_URI || `http://127.0.0.1:${port}/naver/callback`).trim(),
+    redirectUri: (env.NAVER_REDIRECT_URI || `${baseUrl.replace(/\/+$/, '')}/naver/callback`).trim(),
   };
   if (!config.clientId) return null;
   const missing = [];

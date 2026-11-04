@@ -62,6 +62,11 @@ export function createServer({ clients: initialClients, password = '', publicUrl
     const url = new URL(req.url, 'http://localhost');
     const { facebook, naver } = clients;
     try {
+      if (req.method === 'GET' && url.pathname === '/icon.png') {
+        res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
+        return res.end(await readFile(path.join(ROOT, 'public', 'icon.png')));
+      }
+
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
         const html = await readFile(path.join(ROOT, 'public', 'index.html'));
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -191,6 +196,16 @@ export function createServer({ clients: initialClients, password = '', publicUrl
   });
 }
 
+// start.bat 으로 켰을 때만 브라우저를 자동으로 열어줌 (크롬이 있으면 크롬으로)
+function openBrowser(address) {
+  if (process.env.OPEN_BROWSER !== '1') return;
+  const chrome = findChrome();
+  const opener = chrome ? [chrome, [address]]
+    : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', address]]
+    : process.platform === 'darwin' ? ['open', [address]] : ['xdg-open', [address]];
+  spawn(opener[0], opener[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
 function findChrome() {
   const candidates = process.platform === 'win32'
     ? [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
@@ -214,18 +229,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error('다른 기기에서 접속할 수 있게(HOST=' + host + ') 하려면 APP_PASSWORD(앱 비밀번호)를 꼭 설정해야 합니다.');
     process.exit(1);
   }
-  createServer({ clients, password, publicUrl, saveSettings }).listen(port, host, () => {
-    const address = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
+  const address = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
+  const server = createServer({ clients, password, publicUrl, saveSettings });
+  server.on('error', (err) => {
+    if (err.code !== 'EADDRINUSE') throw err;
+    // 바로가기를 한 번 더 눌렀을 때: 이미 켜져 있으니 화면만 열어줌
+    console.log(`게시 도우미가 이미 켜져 있어요. ${address} 을(를) 엽니다.`);
+    openBrowser(address);
+    process.exit(0);
+  });
+  server.listen(port, host, () => {
     console.log(`게시 도우미 실행 중: ${address}`);
     console.log('이 창을 닫으면 게시 도우미도 꺼집니다.');
-    // start.bat 으로 켰을 때는 브라우저를 자동으로 열어줌 (크롬이 있으면 크롬으로)
-    if (process.env.OPEN_BROWSER === '1') {
-      const chrome = findChrome();
-      const opener = chrome ? [chrome, [address]]
-        : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', address]]
-        : process.platform === 'darwin' ? ['open', [address]] : ['xdg-open', [address]];
-      spawn(opener[0], opener[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
-    }
+    openBrowser(address);
     const using = [clients.facebook && '페이스북 페이지', clients.naver && '네이버 카페'].filter(Boolean);
     console.log(using.length ? `사용 중: ${using.join(', ')}` : '아직 설정된 곳이 없습니다. 화면에서 안내를 확인하세요.');
   });

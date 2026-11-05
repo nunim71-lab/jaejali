@@ -200,17 +200,20 @@ export function createServer({ clients: initialClients, password = '', publicUrl
 function openBrowser(address) {
   if (process.env.OPEN_BROWSER !== '1') return;
   const chrome = findChrome();
-  const opener = chrome ? [chrome, [address]]
+  // 탭·주소창 없는 앱 창으로, 휴대폰 2대를 나란히 놓은 정도의 크기로 엶
+  const opener = chrome ? [chrome, [`--app=${address}`, '--window-size=920,960']]
     : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', address]]
     : process.platform === 'darwin' ? ['open', [address]] : ['xdg-open', [address]];
   spawn(opener[0], opener[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }
 
 function findChrome() {
+  const dirs = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean);
   const candidates = process.platform === 'win32'
-    ? [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
-        .filter(Boolean)
-        .map((dir) => path.join(dir, 'Google', 'Chrome', 'Application', 'chrome.exe'))
+    ? [
+        ...dirs.map((dir) => path.join(dir, 'Google', 'Chrome', 'Application', 'chrome.exe')),
+        ...dirs.map((dir) => path.join(dir, 'Microsoft', 'Edge', 'Application', 'msedge.exe')), // 크롬이 없으면 엣지
+      ]
     : process.platform === 'darwin' ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'] : [];
   return candidates.find((file) => existsSync(file));
 }

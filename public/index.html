@@ -5,52 +5,129 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>게시 도우미</title>
 <link rel="icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
 <style>
-  :root { --bg:#f0f2f5; --card:#fff; --text:#1c1e21; --muted:#65676b; --line:#dddfe2; --brand:#1877f2; --ok:#2e7d32; --err:#c62828; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#18191a; --card:#242526; --text:#e4e6eb; --muted:#b0b3b8; --line:#3a3b3c; }
+  :root {
+    --bg1:#fff4f9; --bg2:#eef6ff; --bg3:#f1fff5;
+    --card:#ffffff; --text:#3b3355; --muted:#8a82a6; --line:#ece6fb; --field:#fbf9ff;
+    --pink:#ff7eb6; --purple:#a78bfa; --blue:#60a5fa; --mint:#34d399; --yellow:#fcd34d;
+    --naver:#03c75a; --fb:#1877f2; --ok:#16a34a; --err:#e11d48;
+    --shadow:0 10px 30px -12px rgba(167,139,250,.45);
   }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-  main { max-width:600px; margin:0 auto; padding:24px 16px 48px; }
-  h1 { font-size:22px; margin:0 0 4px; }
-  .sub { color:var(--muted); margin:0 0 20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
-  label { display:block; font-weight:600; margin:12px 0 6px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg1:#231d33; --bg2:#1b2236; --bg3:#1a2a25; --card:#2d2640; --text:#f3eefe; --muted:#b5abd3; --line:#433a5e; --field:#251f36; --shadow:0 10px 30px -12px rgba(0,0,0,.6); }
+  }
+  * { box-sizing:border-box; }
+  html { background:var(--bg2); }
+  body {
+    margin:0; color:var(--text); min-height:100vh;
+    font:16px/1.6 "Gowun Dodum", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(255,126,182,.25), transparent 40%),
+      radial-gradient(circle at 95% 20%, rgba(96,165,250,.25), transparent 40%),
+      radial-gradient(circle at 50% 100%, rgba(52,211,153,.2), transparent 45%),
+      linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3));
+    background-attachment:fixed;
+  }
+  main { max-width:620px; margin:0 auto; padding:28px 16px 56px; }
+
+  /* 머리말 */
+  .hero { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
+  .hero img { width:64px; height:64px; border-radius:20px; box-shadow:var(--shadow); animation:float 3s ease-in-out infinite; }
+  @keyframes float { 50% { transform:translateY(-6px) rotate(-4deg); } }
+  h1 { font-family:"Jua", sans-serif; font-weight:400; font-size:34px; margin:0; line-height:1.1;
+       background:linear-gradient(90deg, var(--pink), var(--purple), var(--blue)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:var(--muted); margin:4px 0 0; }
+
+  /* 카드 */
+  .card { background:var(--card); border:2px solid var(--line); border-radius:24px; padding:20px; margin-bottom:18px; box-shadow:var(--shadow); }
+  .card > strong, .card > summary strong, .card .row > strong { font-family:"Jua", sans-serif; font-weight:400; font-size:20px; }
+  details.card > summary { cursor:pointer; list-style:none; }
+  details.card > summary::-webkit-details-marker { display:none; }
+  details.card > summary::after { content:"▾"; float:right; color:var(--purple); transition:transform .2s; }
+  details.card[open] > summary::after { transform:rotate(180deg); }
+
+  label { display:block; font-family:"Jua", sans-serif; font-weight:400; font-size:17px; margin:16px 0 6px; }
   label:first-child { margin-top:0; }
   textarea, input[type=text], input[type=url], input[type=password], input[type=datetime-local] {
-    width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; background:transparent; color:inherit; font:inherit;
+    width:100%; padding:12px 14px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:inherit; font:inherit;
+    transition:border-color .15s, box-shadow .15s;
   }
-  textarea { min-height:160px; resize:vertical; }
+  textarea:focus, input:focus { outline:none; border-color:var(--purple); box-shadow:0 0 0 4px rgba(167,139,250,.2); }
+  textarea { min-height:170px; resize:vertical; }
+  input[type=file] { font:inherit; color:var(--muted); }
+  input[type=checkbox] { accent-color:var(--purple); width:18px; height:18px; }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .hint { color:var(--muted); font-size:13px; margin-top:4px; }
-  button { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
-  button.secondary { background:transparent; color:var(--brand); border:1px solid var(--line); padding:6px 12px; }
-  button:disabled { opacity:.6; cursor:default; }
-  .status { margin-top:12px; min-height:1.5em; }
+  .hint { color:var(--muted); font-size:14px; margin-top:4px; }
+  code { background:var(--field); border:1px dashed var(--line); border-radius:8px; padding:1px 6px; font-size:13px; word-break:break-all; }
+
+  /* 버튼 */
+  button { background:linear-gradient(135deg, var(--pink), var(--purple)); color:#fff; border:0; border-radius:999px; padding:12px 26px;
+           font-family:"Jua", sans-serif; font-size:18px; cursor:pointer; box-shadow:0 8px 18px -8px var(--pink); transition:transform .12s, box-shadow .12s; }
+  button:hover { transform:translateY(-2px) scale(1.02); }
+  button:active { transform:scale(.97); }
+  button.secondary { background:var(--field); color:var(--purple); border:2px solid var(--line); padding:6px 14px; font-size:15px; box-shadow:none; }
+  button:disabled { opacity:.6; cursor:default; transform:none; }
+  #submitBtn { width:100%; font-size:21px; padding:14px; }
+  a.button { background:var(--naver); color:#fff; border-radius:999px; padding:7px 14px; text-decoration:none; font-family:"Jua", sans-serif; white-space:nowrap; display:inline-block;
+             box-shadow:0 6px 14px -6px var(--naver); transition:transform .12s; }
+  a.button:hover { transform:translateY(-2px); }
+
+  /* 올릴 곳: 알약 모양 선택 버튼 */
+  .targets { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
+  .targets label { font-family:inherit; font-size:15px; margin:0; display:flex; gap:8px; align-items:center; cursor:pointer;
+                   padding:8px 16px; border-radius:999px; border:2px solid var(--line); background:var(--field); transition:background .15s, border-color .15s; }
+  .targets label:has(input:checked) { color:#fff; border-color:transparent; }
+  #naverTarget:has(input:checked) { background:var(--naver); }
+  #fbTarget:has(input:checked) { background:var(--fb); }
+  #fbMeTarget:has(input:checked) { background:linear-gradient(135deg, var(--fb), #7c3aed); }
+  .targets input { accent-color:#fff; }
+
+  /* 연결 상태 */
+  .conn { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 14px; margin-top:10px; border-radius:16px; background:var(--field); }
+  .conn .state { font-size:14px; padding:2px 10px; border-radius:999px; background:var(--line); color:var(--muted); }
+  .conn .state.ok { background:#dcfce7; color:var(--ok); } .conn .state.err { background:#ffe4ec; color:var(--err); }
+  .conn .state.ok::before { content:"✓ "; } .conn .state.err::before { content:"! "; }
+
+  .status { margin-top:14px; min-height:1.5em; }
   .status.ok { color:var(--ok); } .status.err { color:var(--err); }
-  #pageInfo { color:var(--muted); }
-  ul { list-style:none; padding:0; margin:0; }
-  li { border-top:1px solid var(--line); padding:10px 0; display:flex; gap:8px; justify-content:space-between; align-items:flex-start; }
-  li:first-child { border-top:0; }
-  li .when { color:var(--muted); font-size:13px; }
-  li .msg { white-space:pre-wrap; word-break:break-word; }
-  .targets { display:flex; gap:16px; flex-wrap:wrap; }
-  .targets label { font-weight:normal; margin:0; display:flex; gap:6px; align-items:center; }
-  .conn { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; }
-  .conn .state { color:var(--muted); font-size:14px; }
-  .conn .state.ok { color:var(--ok); } .conn .state.err { color:var(--err); }
-  a.button { background:#03c75a; color:#fff; border-radius:8px; padding:6px 12px; text-decoration:none; font-weight:600; white-space:nowrap; }
-  .result { margin:4px 0; }
-  .result.ok { color:var(--ok); } .result.err { color:var(--err); }
+  .result { margin:8px 0; padding:10px 14px; border-radius:16px; background:var(--field); }
+  .result.ok { color:var(--ok); background:#ecfdf3; } .result.err { color:var(--err); background:#fff1f5; }
+  @media (prefers-color-scheme: dark) { .result.ok, .result.err, .conn .state.ok, .conn .state.err { background:var(--field); } }
   .result a { color:inherit; }
+  .result a.button { color:#fff; margin-top:8px; }
+
+  ul { list-style:none; padding:0; margin:10px 0 0; }
+  li { border-top:2px dashed var(--line); padding:10px 0; display:flex; gap:8px; justify-content:space-between; align-items:flex-start; }
+  li:first-child { border-top:0; }
+  li .when { color:var(--muted); font-size:14px; }
+  li .msg { white-space:pre-wrap; word-break:break-word; }
   .hidden { display:none !important; }
+
+  /* 넓은 창(휴대폰 2대를 나란히 놓은 크기)에서는 두 칸으로: 왼쪽 연결·설정, 오른쪽 글쓰기 */
+  @media (min-width:760px) {
+    main { max-width:880px; display:grid; grid-template-columns:1fr 1.2fr; column-gap:18px; align-items:start; grid-auto-flow:row dense; }
+    main > * { grid-column:1; }
+    .hero { grid-column:1 / -1; }
+    #postForm { grid-column:2; grid-row:2 / span 20; }
+  }
+
+  /* 게시 성공 축하 */
+  .confetti { position:fixed; top:-20px; font-size:24px; pointer-events:none; animation:fall 1.6s ease-in forwards; z-index:10; }
+  @keyframes fall { to { transform:translateY(105vh) rotate(540deg); opacity:.2; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>게시 도우미</h1>
-  <p class="sub">글을 한 번 쓰면 네이버 카페와 페이스북에 올려드려요.</p>
+  <header class="hero">
+    <img src="/icon.png" alt="">
+    <div>
+      <h1>게시 도우미</h1>
+      <p class="sub">글 한 번 쓰면 카페랑 페이스북에 쏙쏙 올려드려요 ✨</p>
+    </div>
+  </header>
 
   <section class="card hidden" id="pwCard">
     <label for="pw">앱 비밀번호</label>
@@ -61,7 +138,7 @@
   </section>
 
   <section class="card">
-    <strong>연결 상태</strong>
+    <strong>🔌 연결 상태</strong>
     <div class="conn hidden" id="fbConn"><span>페이스북 페이지</span><span class="state" id="fbState">확인 중…</span></div>
     <div class="conn hidden" id="naverConn">
       <span>네이버 카페</span>
@@ -76,7 +153,7 @@
   </section>
 
   <details class="card hidden" id="settingsCard">
-    <summary><strong>네이버 카페 설정</strong></summary>
+    <summary><strong>⚙️ 네이버 카페 설정</strong></summary>
     <div class="hint" style="margin-top:8px">네이버 개발자센터에 등록할 때 아래 두 주소를 그대로 넣으세요.</div>
     <div class="hint">서비스 URL: <code id="serviceUrl2"></code></div>
     <div class="hint">Callback URL: <code id="callbackUrl2"></code></div>
@@ -92,7 +169,7 @@
   </details>
 
   <form class="card" id="postForm">
-    <label>올릴 곳</label>
+    <label>📮 어디에 올릴까요?</label>
     <div class="targets">
       <label class="hidden" id="fbTarget"><input type="checkbox" name="target" value="facebook" checked> 페이스북 페이지</label>
       <label class="hidden" id="naverTarget"><input type="checkbox" name="target" value="naver" checked> 네이버 카페</label>
@@ -100,19 +177,19 @@
     </div>
 
     <div id="titleBox" class="hidden">
-      <label for="title">카페 글 제목</label>
+      <label for="title">🏷️ 카페 글 제목</label>
       <input type="text" id="title" placeholder="비워두면 글의 첫 줄이 제목이 됩니다">
     </div>
 
-    <label for="message">올릴 글</label>
-    <textarea id="message" placeholder="올릴 내용을 입력하세요"></textarea>
+    <label for="message">✏️ 올릴 글</label>
+    <textarea id="message" placeholder="오늘은 어떤 이야기를 올려볼까요? 😊"></textarea>
     <div class="hint"><span id="count">0</span>자</div>
 
-    <label for="link">링크 (선택)</label>
+    <label for="link">🔗 링크 (선택)</label>
     <input type="url" id="link" placeholder="https://">
 
     <div id="fbOnly">
-      <label for="image">사진 (선택 · 페이스북만)</label>
+      <label for="image">📷 사진 (선택 · 페이스북 페이지만)</label>
       <input type="file" id="image" accept="image/*">
       <div class="hint">사진을 넣으면 링크는 무시되고 사진 게시물로 올라갑니다.</div>
 
@@ -122,14 +199,14 @@
     </div>
 
     <div class="row" style="margin-top:16px">
-      <button type="submit" id="submitBtn">게시하기</button>
+      <button type="submit" id="submitBtn">🚀 게시하기</button>
     </div>
     <div class="status" id="status"></div>
   </form>
 
   <section class="card hidden" id="scheduledCard">
     <div class="row" style="justify-content:space-between">
-      <strong>페이스북 예약 게시물</strong>
+      <strong>⏰ 페이스북 예약 게시물</strong>
       <button class="secondary" id="refreshBtn" type="button">새로고침</button>
     </div>
     <ul id="scheduledList"><li class="when">불러오는 중…</li></ul>
@@ -170,7 +247,7 @@ function updateForm() {
   const scheduling = targets.includes('facebook') && $('scheduleOn').checked;
   $('scheduleAt').classList.toggle('hidden', !scheduling);
   $('scheduleHint').classList.toggle('hidden', !scheduling);
-  $('submitBtn').textContent = scheduling ? '예약하기' : '게시하기';
+  $('submitBtn').textContent = scheduling ? '⏰ 예약하기' : '🚀 게시하기';
 }
 
 async function loadStatus() {
@@ -252,6 +329,19 @@ function readFileBase64(file) {
   });
 }
 
+function celebrate() {
+  const emojis = ['🎉', '✨', '💖', '🌈', '⭐', '🎈', '💜'];
+  for (let i = 0; i < 24; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.textContent = emojis[i % emojis.length];
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.animationDelay = Math.random() * 0.5 + 's';
+    document.body.append(el);
+    setTimeout(() => el.remove(), 2400);
+  }
+}
+
 function showResults(results) {
   const box = $('status');
   box.className = 'status';
@@ -265,7 +355,7 @@ function showResults(results) {
       div.textContent = `👉 ${NAMES[target]}: 아래 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 붙여넣고(Ctrl+V, 맥은 ⌘+V) 게시하세요. `;
       const a = document.createElement('a');
       a.className = 'button';
-      a.style.background = 'var(--brand)';
+      a.style.background = 'var(--fb)';
       a.href = 'https://www.facebook.com/';
       a.target = '_blank';
       a.rel = 'noopener';
@@ -372,6 +462,7 @@ $('postForm').addEventListener('submit', async (e) => {
       : { results: {} };
     if (fbMe) results.fbme = fbMe;
     showResults(results);
+    if (Object.values(results).some((r) => r.ok && !r.manual)) celebrate();
     if (Object.values(results).every((r) => r.ok)) {
       $('postForm').reset();
       $('count').textContent = '0';

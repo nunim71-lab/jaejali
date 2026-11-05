@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>게시 도우미</title>
 <link rel="icon" href="/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,9 +16,6 @@
     --pink:#ff7eb6; --purple:#a78bfa; --blue:#60a5fa; --mint:#34d399; --yellow:#fcd34d;
     --naver:#03c75a; --fb:#1877f2; --ok:#16a34a; --err:#e11d48;
     --shadow:0 10px 30px -12px rgba(167,139,250,.45);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg1:#231d33; --bg2:#1b2236; --bg3:#1a2a25; --card:#2d2640; --text:#f3eefe; --muted:#b5abd3; --line:#433a5e; --field:#251f36; --shadow:0 10px 30px -12px rgba(0,0,0,.6); }
   }
   * { box-sizing:border-box; }
   html { background:var(--bg2); }
@@ -86,7 +84,6 @@
   #submitBtn { width:100%; font-size:21px; padding:14px; margin-bottom:5px; }
   a.button { --edge:#028a3e; --glow:rgba(3,199,90,.5); padding:7px 14px; white-space:nowrap;
              background-image:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), linear-gradient(135deg, #19d36d, var(--naver)); }
-  @media (prefers-color-scheme: dark) { button.secondary { --edge:#1c1729; background-image:linear-gradient(180deg, #3a3152, #2d2640); } }
 
   /* 올릴 곳: 알약 모양 선택 버튼 */
   .targets { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
@@ -109,7 +106,6 @@
   .status.ok { color:var(--ok); } .status.err { color:var(--err); }
   .result { margin:8px 0; padding:10px 14px; border-radius:16px; background:var(--field); }
   .result.ok { color:var(--ok); background:#ecfdf3; } .result.err { color:var(--err); background:#fff1f5; }
-  @media (prefers-color-scheme: dark) { .result.ok, .result.err, .conn .state.ok, .conn .state.err { background:var(--field); } }
   .result a { color:inherit; }
   .result a.button { color:#fff; margin-top:8px; }
 

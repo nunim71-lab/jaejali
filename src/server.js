@@ -2,13 +2,16 @@
 // 웹 UI 서버: 브라우저에서 글을 쓰면 페이스북 페이지와 네이버 카페에 대신 올려줍니다.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseCafeBoardUrl } from './naver.js';
 import { ROOT, loadSettings, publish } from './publish.js';
+
+// 빌드 번호: 업데이트할 때마다 package.json 의 build 를 1씩 올림
+export const BUILD = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).build;
 
 const MAX_BODY_BYTES = 15 * 1024 * 1024; // 사진 업로드 포함 최대 15MB
 
@@ -142,6 +145,7 @@ export function createServer({ clients: initialClients, password = '', publicUrl
       if (req.method === 'GET' && url.pathname === '/api/status') {
         const base = publicUrl.replace(/\/+$/, '');
         const status = {
+          build: BUILD,
           facebook: null,
           naver: null,
           setup: { serviceUrl: base, naverCallbackUrl: naver?.redirectUri || `${base}/naver/callback` },
@@ -242,7 +246,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   });
   server.listen(port, host, () => {
-    console.log(`게시 도우미 실행 중: ${address}`);
+    console.log(`게시 도우미 (빌드 ${BUILD}) 실행 중: ${address}`);
     console.log('이 창을 닫으면 게시 도우미도 꺼집니다.');
     openBrowser(address);
     const using = [clients.facebook && '페이스북 페이지', clients.naver && '네이버 카페'].filter(Boolean);

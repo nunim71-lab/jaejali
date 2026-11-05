@@ -59,13 +59,26 @@ comp(sheen.filter(ImageFilter.GaussianBlur(24 * k)))
 
 # 눈
 eyes = layer(); d = ImageDraw.Draw(eyes)
-for ex in (492, 648):
-    d.ellipse(P(ex - 52, 330 - 56, ex + 52, 330 + 56), fill=(255, 255, 255, 255))
-    px = ex + (6 if ex < 570 else -6)
-    d.ellipse(P(px - 34, 342 - 38, px + 34, 342 + 38), fill=PUPIL)
-    d.ellipse(P(px - 24, 312 - 16, px, 312 + 8), fill=(255, 255, 255, 255))
-    d.ellipse(P(px + 8, 352, px + 20, 364), fill=(255, 255, 255, 220))
+# 왼쪽 눈은 반짝반짝 뜬 눈
+ex = 492
+d.ellipse(P(ex - 52, 330 - 56, ex + 52, 330 + 56), fill=(255, 255, 255, 255))
+px = ex + 6
+d.ellipse(P(px - 34, 342 - 38, px + 34, 342 + 38), fill=PUPIL)
+d.ellipse(P(px - 24, 312 - 16, px, 312 + 8), fill=(255, 255, 255, 255))
+d.ellipse(P(px + 8, 352, px + 20, 364), fill=(255, 255, 255, 220))
+# 오른쪽 눈은 찡긋 윙크 (^ 모양으로 감은 눈)
+ex = 648
+d.arc(P(ex - 40, 312, ex + 40, 392), 195, 345, fill=(255, 255, 255, 255), width=int(26 * k))
+d.arc(P(ex - 40, 312, ex + 40, 392), 195, 345, fill=PUPIL, width=int(14 * k))
 comp(eyes)
+# 윙크 옆 작은 반짝이
+wink = layer(); pts = []
+for i in range(8):
+    a = math.pi / 4 * i - math.pi / 2
+    rr = 34 if i % 2 == 0 else 10
+    pts.append(((770 + rr * math.cos(a)) * k, (215 + rr * math.sin(a)) * k))
+ImageDraw.Draw(wink).polygon(pts, fill=GOLD)
+comp(wink)
 # 볼터치
 blush = layer(); d = ImageDraw.Draw(blush)
 for bx in (432, 708):

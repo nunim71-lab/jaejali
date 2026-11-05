@@ -7,36 +7,11 @@ def P(*v): return [x * k for x in v]
 OUT = (79, 61, 140, 255)       # 스티커 테두리 (진한 보라)
 W = 16                         # 테두리 두께 (1024 기준)
 
-# ---- 배경: 파스텔 그라데이션 둥근 사각형 ----
-grad = Image.new('RGBA', (S, S))
-stops = [(0.0, (255, 158, 205)), (0.5, (190, 160, 255)), (1.0, (140, 200, 255))]
-gp = grad.load()
-for y in range(S):
-    for x in range(0, S):
-        t = (x * 0.45 + y * 0.55) / S
-        for (a, ca), (b, cb) in zip(stops, stops[1:]):
-            if a <= t <= b:
-                u = (t - a) / (b - a)
-                gp[x, y] = tuple(int(ca[i] + (cb[i] - ca[i]) * u) for i in range(3)) + (255,)
-                break
-mask = Image.new('L', (S, S), 0)
-ImageDraw.Draw(mask).rounded_rectangle(P(36, 36, 988, 988), radius=240 * k, fill=255)
-img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-img.paste(grad, (0, 0), mask)
-# 위쪽 반짝임
-gloss = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-ImageDraw.Draw(gloss).ellipse(P(-120, -520, 1144, 430), fill=(255, 255, 255, 60))
-gloss_m = Image.composite(gloss, Image.new('RGBA', (S, S), (0, 0, 0, 0)), mask)
-img = Image.alpha_composite(img, gloss_m)
+img = Image.new('RGBA', (S, S), (0, 0, 0, 0))  # 배경 없이 캐릭터만
 
 def layer(): return Image.new('RGBA', (S, S), (0, 0, 0, 0))
 def comp(l):
     global img; img = Image.alpha_composite(img, l)
-
-# ---- 바닥 그림자 ----
-sh = layer()
-ImageDraw.Draw(sh).ellipse(P(320, 812, 704, 868), fill=(79, 61, 140, 70))
-comp(sh.filter(ImageFilter.GaussianBlur(14 * k)))
 
 # ---- 날개 (가리비 모양 깃털 3개, 테두리 포함) ----
 def wing(cx, cy, flip):
@@ -108,13 +83,17 @@ def sparkle(cx, cy, r, color):
         pts.append(((cx + rr * math.cos(a)) * k, (cy + rr * math.sin(a)) * k))
     d.polygon(pts, fill=color)
     return l
-comp(sparkle(190, 230, 70, (255, 240, 150, 255)))
-comp(sparkle(838, 255, 46, (255, 255, 255, 235)))
-comp(sparkle(835, 820, 34, (255, 240, 150, 240)))
-dots = layer(); d = ImageDraw.Draw(dots)
-for x, y, r in ((285, 170, 12), (760, 150, 10), (165, 760, 11)):
-    d.ellipse(P(x - r, y - r, x + r, y + r), fill=(255, 255, 255, 220))
-comp(dots)
+# 테두리 있는 노란 별 하나 (어떤 바탕화면에서도 보이게)
+star = sparkle(815, 245, 78, OUT)
+comp(star.filter(ImageFilter.MaxFilter(int(W * k) | 1)))
+comp(sparkle(815, 245, 64, (255, 222, 89, 255)))
+
+# 캐릭터에 딱 맞게 자르고 정사각형 가운데에 놓기
+bbox = img.getbbox()
+char = img.crop(bbox)
+side = int(max(char.size) * 1.04)
+img = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+img.paste(char, ((side - char.size[0]) // 2, (side - char.size[1]) // 2), char)
 
 final = img.resize((512, 512), Image.LANCZOS)
 final.resize((256, 256), Image.LANCZOS).save(sys.argv[2])

@@ -1,97 +1,120 @@
 import sys, math
 # 아이콘 다시 그리기 (개발용, Pillow 필요): python3 tools/make-icon.py tools/icon.ico public/icon.png /tmp/icon48.png
-from PIL import Image, ImageDraw, ImageFilter
+# 편지를 물고 있는 동글동글 아기 까마귀. 흰 스티커 테두리를 둘러 어떤 바탕화면에서도 잘 보이게 함.
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
+
 S = 2048            # 크게 그린 뒤 줄여서 부드럽게
 k = S / 1024        # 1024 기준 좌표를 쓰기 위한 배율
 def P(*v): return [x * k for x in v]
-OUT = (79, 61, 140, 255)       # 스티커 테두리 (진한 보라)
-W = 16                         # 테두리 두께 (1024 기준)
-
-img = Image.new('RGBA', (S, S), (0, 0, 0, 0))  # 배경 없이 캐릭터만
-
 def layer(): return Image.new('RGBA', (S, S), (0, 0, 0, 0))
+
+BODY = (47, 43, 78, 255)        # 까마귀 몸 (보랏빛 도는 검정)
+WING = (36, 32, 62, 255)
+SHEEN = (120, 110, 200, 90)     # 깃털 윤기
+BEAK = (255, 184, 72, 255)
+BEAK_DARK = (232, 140, 40, 255)
+FEET = (255, 170, 70, 255)
+PUPIL = (27, 24, 48, 255)
+LINE = (79, 61, 140, 255)       # 편지 테두리 등 (진한 보라)
+
+img = layer()
 def comp(l):
-    global img; img = Image.alpha_composite(img, l)
+    global img
+    img = Image.alpha_composite(img, l)
 
-# ---- 날개 (가리비 모양 깃털 3개, 테두리 포함) ----
-def wing(cx, cy, flip):
-    l = layer(); d = ImageDraw.Draw(l)
-    feathers = [(0, 0, 82), (-58, 38, 66), (-104, 80, 50)]
-    for grow, color in ((W, OUT), (0, (255, 255, 255, 255))):
-        for dx, dy, r in feathers:
-            dx = -dx if flip else dx
-            d.ellipse(P(cx + dx - r - grow, cy + dy - r * 0.78 - grow, cx + dx + r + grow, cy + dy + r * 0.78 + grow), fill=color)
-    # 깃털 결
-    for dx, dy, r in feathers[1:]:
-        dx = -dx if flip else dx
-        d.arc(P(cx + dx - r * 0.7, cy + dy - r * 0.5, cx + dx + r * 0.7, cy + dy + r * 0.5), 200 if not flip else -20, 300 if not flip else 80, fill=(205, 190, 245, 255), width=int(8 * k))
-    return l.rotate(-28 if not flip else 28, center=(cx * k, cy * k), resample=Image.BICUBIC)
-comp(wing(300, 455, False))
-comp(wing(724, 455, True))
+def rotated_ellipse(cx, cy, rx, ry, angle, fill):
+    l = layer()
+    ImageDraw.Draw(l).ellipse(P(cx - rx, cy - ry, cx + rx, cy + ry), fill=fill)
+    return l.rotate(angle, center=(cx * k, cy * k), resample=Image.BICUBIC)
 
-# ---- 봉투 몸통 ----
-env = layer(); d = ImageDraw.Draw(env)
-box = (272, 392, 752, 782)
-d.rounded_rectangle(P(box[0] - W, box[1] - W, box[2] + W, box[3] + W), radius=(78 + W) * k, fill=OUT)
-d.rounded_rectangle(P(*box), radius=78 * k, fill=(255, 253, 250, 255))
-# 아래 옆 접힌 선 (은은하게)
-d.line(P(297, 762, 470, 618), fill=(232, 222, 250, 255), width=int(10 * k))
-d.line(P(727, 762, 554, 618), fill=(232, 222, 250, 255), width=int(10 * k))
-# 위 덮개
-flap = [(284, 422), (740, 422), (512, 608)]
-d.polygon([(x * k, y * k) for x, y in flap], fill=(244, 236, 255, 255), outline=OUT, width=int(W * k))
-d.line(P(284, 416, 740, 416), fill=(255, 253, 250, 255), width=int(10 * k))
-comp(env)
-# 봉투 바깥 테두리를 덮개 위에 다시 (덮개 선이 삐져나오지 않게)
-ol = layer()
-ImageDraw.Draw(ol).rounded_rectangle(P(box[0] - W / 2, box[1] - W / 2, box[2] + W / 2, box[3] + W / 2), radius=(78 + W / 2) * k, outline=OUT, width=int(W * k))
-comp(ol)
+# ---- 발 ----
+feet = layer(); d = ImageDraw.Draw(feet)
+for fx in (440, 584):
+    for dx in (-26, 0, 26):
+        d.ellipse(P(fx + dx - 16, 815, fx + dx + 16, 872), fill=FEET)
+comp(feet)
 
-# ---- 하트 봉인 ----
-def heart(cx, cy, s, fill, outline=None):
-    l = layer(); d = ImageDraw.Draw(l)
-    for grow, color in (((W * 0.8), outline), (0, fill)):
-        if color is None: continue
-        r = s * 0.52 + grow
-        d.ellipse(P(cx - s * 0.5 - r, cy - s * 0.35 - r, cx - s * 0.5 + r, cy - s * 0.35 + r), fill=color)
-        d.ellipse(P(cx + s * 0.5 - r, cy - s * 0.35 - r, cx + s * 0.5 + r, cy - s * 0.35 + r), fill=color)
-        d.polygon([(x * k, y * k) for x, y in [(cx - s * 1.02 - grow * 0.9, cy - s * 0.1), (cx + s * 1.02 + grow * 0.9, cy - s * 0.1), (cx, cy + s * 1.05 + grow * 1.3)]], fill=color)
-    return l
-comp(heart(512, 600, 46, (255, 99, 146, 255), OUT))
-hl = layer(); ImageDraw.Draw(hl).ellipse(P(470, 560, 492, 580), fill=(255, 255, 255, 200)); comp(hl)
+# ---- 날개 (왼쪽은 몸에 붙이고, 오른쪽은 손 흔들 듯 들어 올림) ----
+comp(rotated_ellipse(226, 620, 80, 138, -32, WING))
+comp(rotated_ellipse(812, 560, 74, 132, 62, WING))
 
-# ---- 얼굴 ----
-face = layer(); d = ImageDraw.Draw(face)
-for ex in (418, 606):
-    d.ellipse(P(ex - 30, 662 - 36, ex + 30, 662 + 36), fill=OUT)
-    d.ellipse(P(ex - 14, 640 - 14, ex + 6, 640 + 6), fill=(255, 255, 255, 255))
-    d.ellipse(P(ex + 6, 672, ex + 16, 682), fill=(255, 255, 255, 220))
-d.arc(P(482, 668, 542, 718), 20, 160, fill=OUT, width=int(12 * k))   # 웃는 입
-comp(face)
+# ---- 머리 깃털 세 가닥 ----
+for cx, cy, ang in ((462, 268, 22), (518, 248, 0), (572, 270, -24)):
+    comp(rotated_ellipse(cx, cy, 26, 70, ang, BODY))
+
+# ---- 몸 (머리와 몸이 한 덩어리인 동글이) ----
+body = layer()
+ImageDraw.Draw(body).ellipse(P(212, 270, 812, 850), fill=BODY)
+comp(body)
+# 윤기
+sheen = layer()
+ImageDraw.Draw(sheen).ellipse(P(282, 320, 560, 520), fill=SHEEN)
+comp(sheen.filter(ImageFilter.GaussianBlur(28 * k)))
+# ---- 눈 ----
+eyes = layer(); d = ImageDraw.Draw(eyes)
+for ex in (408, 616):
+    d.ellipse(P(ex - 72, 470 - 80, ex + 72, 470 + 80), fill=(255, 255, 255, 255))
+    px = ex + (10 if ex < 512 else -10)          # 가운데를 살짝 바라보게
+    d.ellipse(P(px - 50, 486 - 56, px + 50, 486 + 56), fill=PUPIL)
+    d.ellipse(P(px - 34, 446 - 24, px + 2, 446 + 12), fill=(255, 255, 255, 255))   # 큰 반짝이
+    d.ellipse(P(px + 12, 506, px + 30, 524), fill=(255, 255, 255, 230))            # 작은 반짝이
+comp(eyes)
+
+# ---- 볼터치 ----
 blush = layer(); d = ImageDraw.Draw(blush)
-for bx in (352, 672):
-    d.ellipse(P(bx - 46, 700 - 24, bx + 46, 700 + 24), fill=(255, 130, 170, 150))
-comp(blush.filter(ImageFilter.GaussianBlur(3 * k)))
+for bx in (318, 706):
+    d.ellipse(P(bx - 52, 592 - 28, bx + 52, 592 + 28), fill=(255, 120, 165, 190))
+comp(blush.filter(ImageFilter.GaussianBlur(5 * k)))
 
-# ---- 반짝이 ----
-def sparkle(cx, cy, r, color):
-    l = layer(); d = ImageDraw.Draw(l)
-    pts = []
+# ---- 물고 있는 편지 ----
+letter = layer(); d = ImageDraw.Draw(letter)
+lx0, ly0, lx1, ly1 = 444, 610, 616, 728
+d.rounded_rectangle(P(lx0 - 9, ly0 - 9, lx1 + 9, ly1 + 9), radius=26 * k, fill=LINE)
+d.rounded_rectangle(P(lx0, ly0, lx1, ly1), radius=18 * k, fill=(255, 253, 250, 255))
+d.line(P(lx0 + 8, ly0 + 10, (lx0 + lx1) / 2, ly0 + 62, lx1 - 8, ly0 + 10), fill=LINE, width=int(9 * k), joint='curve')
+# 하트 봉인
+hx, hy, hs = (lx0 + lx1) / 2, ly0 + 66, 20
+d.ellipse(P(hx - hs - 9, hy - 16 - 9, hx - hs + 18, hy - 16 + 18), fill=(255, 99, 146, 255))
+d.ellipse(P(hx - 18 + hs - 9, hy - 16 - 9, hx + hs + 9, hy - 16 + 18), fill=(255, 99, 146, 255))
+d.polygon([(x * k, y * k) for x, y in [(hx - hs - 9, hy - 6), (hx + hs + 9, hy - 6), (hx, hy + 26)]], fill=(255, 99, 146, 255))
+comp(letter.rotate(8, center=(530 * k, 670 * k), resample=Image.BICUBIC))
+
+# ---- 부리 (편지 위를 꼭 물고 있음) ----
+beak = layer(); d = ImageDraw.Draw(beak)
+d.polygon([(x * k, y * k) for x, y in [(456, 566), (568, 566), (512, 650)]], fill=BEAK_DARK)
+d.ellipse(P(452, 540, 572, 610), fill=BEAK)
+d.ellipse(P(478, 552, 512, 572), fill=(255, 230, 170, 220))   # 부리 반짝
+comp(beak)
+
+# ---- 흰 스티커 테두리 + 은은한 보라 그림자 ----
+alpha = img.split()[3]
+def grow(mask, r):
+    return mask.filter(ImageFilter.GaussianBlur(r * k)).point(lambda v: 255 if v > 10 else 0).filter(ImageFilter.GaussianBlur(1.5 * k))
+white = grow(alpha, 18)
+shadow_mask = grow(alpha, 24)
+base = layer()
+shadow = Image.new('RGBA', (S, S), (79, 61, 140, 0)); shadow.putalpha(shadow_mask.point(lambda v: v * 60 // 255))
+base = Image.alpha_composite(base, ImageChops.offset(shadow, 0, int(10 * k)).filter(ImageFilter.GaussianBlur(6 * k)))
+sticker = Image.new('RGBA', (S, S), (255, 255, 255, 0)); sticker.putalpha(white)
+base = Image.alpha_composite(base, sticker)
+img = Image.alpha_composite(base, img)
+
+# ---- 반짝이 별 (테두리 있는 노란 별) ----
+def star(cx, cy, r, color):
+    l = layer(); pts = []
     for i in range(8):
         a = math.pi / 4 * i - math.pi / 2
-        rr = r if i % 2 == 0 else r * 0.28
+        rr = r if i % 2 == 0 else r * 0.3
         pts.append(((cx + rr * math.cos(a)) * k, (cy + rr * math.sin(a)) * k))
-    d.polygon(pts, fill=color)
+    ImageDraw.Draw(l).polygon(pts, fill=color)
     return l
-# 테두리 있는 노란 별 하나 (어떤 바탕화면에서도 보이게)
-star = sparkle(815, 245, 78, OUT)
-comp(star.filter(ImageFilter.MaxFilter(int(W * k) | 1)))
-comp(sparkle(815, 245, 64, (255, 222, 89, 255)))
+comp(star(760, 300, 86, (255, 255, 255, 255)))
+comp(star(760, 300, 76, LINE))
+comp(star(760, 300, 62, (255, 222, 89, 255)))
 
 # 캐릭터에 딱 맞게 자르고 정사각형 가운데에 놓기
-bbox = img.getbbox()
-char = img.crop(bbox)
-side = int(max(char.size) * 1.04)
+char = img.crop(img.getbbox())
+side = int(max(char.size) * 1.03)
 img = Image.new('RGBA', (side, side), (0, 0, 0, 0))
 img.paste(char, ((side - char.size[0]) // 2, (side - char.size[1]) // 2), char)
 

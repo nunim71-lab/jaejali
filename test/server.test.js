@@ -60,7 +60,7 @@ test('status and naver login redirect', async () => {
     const status = await (await fetch(`${base}/api/status`, { headers: { 'X-App-Password': 'pw' } })).json();
     assert.deepEqual(status.facebook, { connected: true, name: '테스트 페이지' });
     assert.deepEqual(status.naver, { connected: false });
-    assert.equal(typeof status.build, 'number');
+    assert.match(status.build, /^\d+\.\d+$/);
     assert.equal(status.setup.naverCallbackUrl, 'https://my-app.onrender.com/naver/callback');
 
     const bad = await fetch(`${base}/naver/login?ticket=wrong`, { redirect: 'manual' });

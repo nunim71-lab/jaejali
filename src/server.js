@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { parseCafeBoardUrl } from './naver.js';
 import { ROOT, loadSettings, publish } from './publish.js';
 
-// 빌드 번호: 업데이트할 때마다 package.json 의 build 를 1씩 올림
+// 빌드 번호: 업데이트할 때마다 package.json 의 build 끝자리를 1씩 올림 (1.3 → 1.4)
 export const BUILD = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).build;
 
 const MAX_BODY_BYTES = 15 * 1024 * 1024; // 사진 업로드 포함 최대 15MB

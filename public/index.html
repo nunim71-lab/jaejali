@@ -63,23 +63,37 @@
   .hint { color:var(--muted); font-size:14px; margin-top:4px; }
   code { background:var(--field); border:1px dashed var(--line); border-radius:8px; padding:1px 6px; font-size:13px; word-break:break-all; }
 
-  /* 버튼 */
-  button { background:linear-gradient(135deg, var(--pink), var(--purple)); color:#fff; border:0; border-radius:999px; padding:12px 26px;
-           font-family:"Jua", sans-serif; font-size:18px; cursor:pointer; box-shadow:0 8px 18px -8px var(--pink); transition:transform .12s, box-shadow .12s; }
-  button:hover { transform:translateY(-2px) scale(1.02); }
-  button:active { transform:scale(.97); }
-  button.secondary { background:var(--field); color:var(--purple); border:2px solid var(--line); padding:6px 14px; font-size:15px; box-shadow:none; }
-  button:disabled { opacity:.6; cursor:default; transform:none; }
-  #submitBtn { width:100%; font-size:21px; padding:14px; }
-  a.button { background:var(--naver); color:#fff; border-radius:999px; padding:7px 14px; text-decoration:none; font-family:"Jua", sans-serif; white-space:nowrap; display:inline-block;
-             box-shadow:0 6px 14px -6px var(--naver); transition:transform .12s; }
-  a.button:hover { transform:translateY(-2px); }
+  /* 버튼: 위쪽은 반짝, 아래쪽은 진한 테두리로 입체감. 누르면 쏙 들어감 */
+  button, a.button {
+    --edge:#b4479a; --glow:rgba(255,126,182,.55);
+    position:relative; border:0; border-radius:999px; cursor:pointer; color:#fff; text-decoration:none; display:inline-block;
+    font-family:"Jua", sans-serif; text-shadow:0 1px 1px rgba(0,0,0,.18);
+    background-image:linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 55%), linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.12), 0 5px 0 var(--edge), 0 12px 20px -8px var(--glow);
+    transition:transform .08s, box-shadow .08s, filter .15s;
+  }
+  button { padding:12px 26px; font-size:18px; }
+  button:hover, a.button:hover { filter:brightness(1.05) saturate(1.1); transform:translateY(-1px); }
+  button:active, a.button:active {
+    transform:translateY(4px);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.15), 0 1px 0 var(--edge), 0 4px 8px -6px var(--glow);
+  }
+  button.secondary {
+    --edge:#d4c9f3; --glow:transparent; color:var(--purple); text-shadow:none; padding:6px 14px; font-size:15px;
+    background-image:linear-gradient(180deg, #ffffff, #f3eefe);
+  }
+  button:disabled { opacity:.6; cursor:default; transform:none; filter:none; }
+  #submitBtn { width:100%; font-size:21px; padding:14px; margin-bottom:5px; }
+  a.button { --edge:#028a3e; --glow:rgba(3,199,90,.5); padding:7px 14px; white-space:nowrap;
+             background-image:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), linear-gradient(135deg, #19d36d, var(--naver)); }
+  @media (prefers-color-scheme: dark) { button.secondary { --edge:#1c1729; background-image:linear-gradient(180deg, #3a3152, #2d2640); } }
 
   /* 올릴 곳: 알약 모양 선택 버튼 */
   .targets { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
   .targets label { font-family:inherit; font-size:15px; margin:0; display:flex; gap:8px; align-items:center; cursor:pointer;
                    padding:8px 16px; border-radius:999px; border:2px solid var(--line); background:var(--field); transition:background .15s, border-color .15s; }
-  .targets label:has(input:checked) { color:#fff; border-color:transparent; }
+  .targets label:has(input:checked) { color:#fff; border-color:transparent; text-shadow:0 1px 1px rgba(0,0,0,.2);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.18), 0 4px 10px -4px rgba(0,0,0,.3); }
   #naverTarget:has(input:checked) { background:var(--naver); }
   #fbTarget:has(input:checked) { background:var(--fb); }
   #fbMeTarget:has(input:checked) { background:linear-gradient(135deg, var(--fb), #7c3aed); }
@@ -355,7 +369,7 @@ function showResults(results) {
       div.textContent = `👉 ${NAMES[target]}: 아래 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 붙여넣고(Ctrl+V, 맥은 ⌘+V) 게시하세요. `;
       const a = document.createElement('a');
       a.className = 'button';
-      a.style.background = 'var(--fb)';
+      a.style.cssText = '--edge:#0f4fa8; --glow:rgba(24,119,242,.5); background-image:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), linear-gradient(135deg, #3b8cff, var(--fb));';
       a.href = 'https://www.facebook.com/';
       a.target = '_blank';
       a.rel = 'noopener';

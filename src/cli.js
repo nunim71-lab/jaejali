@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { TARGET_NAMES, loadSettings, publish } from './publish.js';
+import { loadSettings, publish } from './publish.js';
 
 const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
 
@@ -12,12 +12,13 @@ const USAGE = `사용법:
   node src/cli.js "글" --to facebook                페이스북 페이지에만 게시 (naver: 네이버 카페에만)
   node src/cli.js "글" --title "카페 글 제목"       네이버 카페 제목 지정 (없으면 첫 줄이 제목)
   node src/cli.js "글" --link https://...           링크와 함께 게시
-  node src/cli.js "글" --image ./사진.jpg           사진과 함께 게시 (페이스북만)
+  node src/cli.js "글" --image ./사진.jpg           사진과 함께 게시
   node src/cli.js "글" --at "2026-11-01T09:00"      예약 게시 (페이스북만, 최소 10분 뒤)
   node src/cli.js --check                           연결 상태 확인
   node src/cli.js --scheduled                       페이스북 예약 게시물 목록
 
-네이버 카페는 처음 한 번 웹 화면(npm start)에서 [네이버 로그인]을 해야 합니다.`;
+네이버 카페는 처음 한 번 재잘이 화면(npm start)에서 [네이버 로그인]을 해야 합니다.
+--to naver 는 등록한 게시판 전부에 올립니다.`;
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -51,6 +52,7 @@ async function main() {
     }
     if (naver) {
       console.log(`네이버 카페: ${(await naver.isLoggedIn()) ? '로그인됨' : '로그인 필요 (웹 화면에서 [네이버 로그인])'}`);
+      for (const b of naver.boards) console.log(`  · ${b.name || '게시판'} (카페 ${b.clubId}, 게시판 ${b.menuId})`);
     }
     return;
   }
@@ -87,17 +89,17 @@ async function main() {
     title: values.title,
     message,
     link: values.link,
-    image,
+    images: image ? [image] : [],
     scheduleAt: values.at,
   });
 
   let failed = false;
-  for (const [target, r] of Object.entries(results)) {
+  for (const r of Object.values(results)) {
     if (r.ok) {
-      console.log(`${TARGET_NAMES[target]}: ${r.scheduled ? '예약 완료' : '게시 완료'}${r.url ? ` ${r.url}` : ` (ID ${r.id})`}`);
+      console.log(`${r.name}: ${r.scheduled ? '예약 완료' : '게시 완료'}${r.url ? ` ${r.url}` : ` (ID ${r.id})`}`);
     } else {
       failed = true;
-      console.log(`${TARGET_NAMES[target]}: 실패 - ${r.error}`);
+      console.log(`${r.name}: 실패 - ${r.error}`);
     }
   }
   if (failed) process.exitCode = 1;

@@ -4,16 +4,22 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FacebookPageClient, loadFacebookConfig } from './facebook.js';
-import { NaverCafeClient, loadNaverConfig } from './naver.js';
+import { NaverCafeClient, boardKey, boardLabel, loadNaverConfig } from './naver.js';
 
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 export const TARGET_NAMES = { facebook: '페이스북 페이지', naver: '네이버 카페' };
 
+// 올릴 곳 이름: 'facebook' 또는 게시판마다 'naver:카페번호:게시판번호'
+export function targetName(clients, target) {
+  const board = clients.naver?.boards.find((b) => boardKey(b) === target);
+  return board ? `네이버 카페 · ${boardLabel(board)}` : TARGET_NAMES[target] || target;
+}
+
 const SETTINGS_FILE = path.join(ROOT, 'data', 'settings.json');
 const NAVER_TOKEN_FILE = path.join(ROOT, 'data', 'naver-token.json');
-// 화면에서 저장할 수 있는 설정 (나머지는 .env 또는 서버 환경변수로)
-export const SCREEN_SETTING_KEYS = ['NAVER_CLIENT_ID', 'NAVER_CLIENT_SECRET', 'NAVER_CAFE_CLUB_ID', 'NAVER_CAFE_MENU_ID'];
+// 화면에서 저장할 수 있는 설정 (나머지는 .env 또는 서버 환경변수로). 게시판 목록은 NAVER_BOARDS 에 저장
+export const SCREEN_SETTING_KEYS = ['NAVER_CLIENT_ID', 'NAVER_CLIENT_SECRET'];
 
 function readSettingsFile(file) {
   try {
@@ -30,7 +36,7 @@ function mergeWithEnv(env, saved) {
 
 function buildClients(env, publicUrl) {
   const fbConfig = loadFacebookConfig(env);
-  const naverConfig = loadNaverConfig(env, { baseUrl: publicUrl });
+  const naverConfig = loadNaverConfig(env, { baseUrl: publicUrl, boards: env.NAVER_BOARDS });
   return {
     facebook: fbConfig ? new FacebookPageClient(fbConfig) : null,
     naver: naverConfig ? new NaverCafeClient({ ...naverConfig, tokenFile: NAVER_TOKEN_FILE }) : null,
@@ -55,6 +61,12 @@ export function loadSettings(env = process.env, { settingsFile = SETTINGS_FILE }
       const v = String(values[key] ?? '').trim();
       if (v) next[key] = v;
     }
+    if (Array.isArray(values.NAVER_BOARDS)) {
+      next.NAVER_BOARDS = values.NAVER_BOARDS;
+      // 예전 방식(게시판 한 개) 값은 게시판 목록으로 옮겼으니 지움
+      delete next.NAVER_CAFE_CLUB_ID;
+      delete next.NAVER_CAFE_MENU_ID;
+    }
     const clients = buildClients(mergeWithEnv(env, next), publicUrl); // 빠진 값이 있으면 여기서 오류
     await mkdir(path.dirname(settingsFile), { recursive: true });
     await writeFile(settingsFile, JSON.stringify(next, null, 2), { mode: 0o600 });
@@ -76,28 +88,39 @@ export function loadSettings(env = process.env, { settingsFile = SETTINGS_FILE }
 }
 
 // targets에 적힌 곳마다 게시하고, 곳마다 성공/실패를 따로 돌려줌 (한 곳이 실패해도 나머지는 진행)
-export async function publish(clients, { targets, title, message = '', link = '', image, scheduleAt }) {
-  const chosen = (targets?.length ? targets : Object.keys(clients)).filter((t) => t in TARGET_NAMES);
-  if (!chosen.length) throw new Error('올릴 곳을 하나 이상 선택하세요.');
+// targets: 'facebook', 'naver:카페번호:게시판번호' (게시판 하나), 'naver' (등록한 게시판 전부)
+// images: [{ data, filename, contentType }]
+export async function publish(clients, { targets, title, message = '', link = '', images = [], scheduleAt }) {
+  const boards = clients.naver?.boards || [];
+  const wanted = targets?.length ? targets : ['facebook', 'naver'].filter((t) => clients[t]);
+  const chosen = [...new Set(wanted.flatMap((t) => (t === 'naver' ? boards.map(boardKey) : [t])))]
+    .filter((t) => t in TARGET_NAMES || t.startsWith('naver:'));
+  if (!chosen.length) {
+    throw new Error(wanted.includes('naver') && !boards.length
+      ? '네이버 카페 게시판이 없습니다. [네이버 카페 설정]에서 게시판을 추가하세요.'
+      : '올릴 곳을 하나 이상 선택하세요.');
+  }
 
   const results = {};
   await Promise.all(
     chosen.map(async (target) => {
-      const client = clients[target];
+      const name = targetName(clients, target);
       try {
-        if (!client) throw new Error(`${TARGET_NAMES[target]} 설정이 없습니다. .env 파일을 확인하세요.`);
         if (target === 'facebook') {
-          results.facebook = image
-            ? await client.postPhoto({ message, image, scheduleAt })
-            : await client.postText({ message, link, scheduleAt });
+          if (!clients.facebook) throw new Error('페이스북 페이지 설정이 없습니다. .env 파일을 확인하세요.');
+          results[target] = images.length
+            ? await clients.facebook.postPhoto({ message, image: images[0], scheduleAt })
+            : await clients.facebook.postText({ message, link, scheduleAt });
         } else {
+          if (!clients.naver) throw new Error('네이버 카페 설정이 없습니다. [네이버 카페 설정]을 확인하세요.');
+          const board = boards.find((b) => boardKey(b) === target);
+          if (!board) throw new Error('등록되지 않은 게시판입니다. 화면을 새로고침해 주세요.');
           if (scheduleAt) throw new Error('네이버 카페는 예약 게시를 지원하지 않습니다.');
-          if (image) throw new Error('네이버 카페는 아직 사진 첨부를 지원하지 않습니다. 사진 없이 올려주세요.');
-          results.naver = await client.postArticle({ title, message, link });
+          results[target] = await clients.naver.postArticle({ ...board, title, message, link, images });
         }
-        results[target].ok = true;
+        Object.assign(results[target], { ok: true, name });
       } catch (err) {
-        results[target] = { ok: false, error: err.message };
+        results[target] = { ok: false, name, error: err.message };
       }
     }),
   );

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>게시 도우미</title>
-<link rel="icon" href="/icon.png">
+<title>재잘이</title>
+<link rel="icon" href="/icon.png?v=1.4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
@@ -14,7 +14,7 @@
     --bg1:#fff4f9; --bg2:#eef6ff; --bg3:#f1fff5;
     --card:#ffffff; --text:#3b3355; --muted:#8a82a6; --line:#ece6fb; --field:#fbf9ff;
     --pink:#ff7eb6; --purple:#a78bfa; --blue:#60a5fa; --mint:#34d399; --yellow:#fcd34d;
-    --naver:#03c75a; --fb:#1877f2; --ok:#16a34a; --err:#e11d48;
+    --crow:#3b3563; --crow2:#5b4a9e; --violet:#7c3aed; --indigo:#4f46e5; --ok:#16a34a; --err:#e11d48;
     --shadow:0 10px 30px -12px rgba(167,139,250,.45);
   }
   * { box-sizing:border-box; }
@@ -82,8 +82,9 @@
   }
   button:disabled { opacity:.6; cursor:default; transform:none; filter:none; }
   #submitBtn { width:100%; font-size:21px; padding:14px; margin-bottom:5px; }
-  a.button { --edge:#028a3e; --glow:rgba(3,199,90,.5); padding:7px 14px; white-space:nowrap;
-             background-image:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), linear-gradient(135deg, #19d36d, var(--naver)); }
+  /* 링크 버튼(네이버 로그인, 페이스북 열기): 까마귀 남색~보라 */
+  a.button { --edge:#241f42; --glow:rgba(59,53,99,.45); padding:7px 14px; white-space:nowrap;
+             background-image:linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 55%), linear-gradient(135deg, #7a68d8, var(--crow)); }
 
   /* 올릴 곳: 알약 모양 선택 버튼 */
   .targets { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
@@ -91,9 +92,28 @@
                    padding:8px 16px; border-radius:999px; border:2px solid var(--line); background:var(--field); transition:background .15s, border-color .15s; }
   .targets label:has(input:checked) { color:#fff; border-color:transparent; text-shadow:0 1px 1px rgba(0,0,0,.2);
     box-shadow:inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.18), 0 4px 10px -4px rgba(0,0,0,.3); }
-  #naverTarget:has(input:checked) { background:var(--naver); }
-  #fbTarget:has(input:checked) { background:var(--fb); }
-  #fbMeTarget:has(input:checked) { background:linear-gradient(135deg, var(--fb), #7c3aed); }
+  #naverTargets { display:contents; }
+  .naver-pill:has(input:checked) { background:linear-gradient(135deg, #a78bfa, var(--violet)); }
+  #fbTarget:has(input:checked) { background:linear-gradient(135deg, #818cf8, var(--indigo)); }
+  #fbMeTarget:has(input:checked) { background:linear-gradient(135deg, var(--crow2), var(--crow)); }
+
+  /* 사진 미리보기 */
+  .photos { display:flex; flex-wrap:wrap; gap:10px; }
+  .photos .thumb, .photos .add-photo { width:84px; height:84px; border-radius:16px; position:relative; }
+  .photos .thumb img { width:100%; height:100%; object-fit:cover; border-radius:16px; border:2px solid var(--line); }
+  .photos .thumb .remove { position:absolute; top:-8px; right:-8px; width:26px; height:26px; padding:0; font-size:13px; line-height:26px; border-radius:50%; }
+  .photos .add-photo { margin:0; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer;
+                       border:2px dashed var(--purple); background:var(--field); color:var(--purple); font-size:28px; line-height:1; }
+  .photos .add-photo span { font-family:"Gowun Dodum", sans-serif; font-size:12px; margin-top:4px; }
+  .photos .add-photo:hover { background:#f3eefe; }
+
+  /* 네이버 카페 게시판 칸 */
+  .board-row { padding:10px; margin-top:10px; border-radius:16px; background:var(--field); border:2px solid var(--line); }
+  .board-row .row { flex-wrap:nowrap; }
+  .board-row .b-url { flex:1; }
+  .board-row .b-name { margin-top:8px; }
+  .board-row .b-info { margin-top:6px; }
+  .b-info.err { color:var(--err); }
   .targets input { accent-color:#fff; }
 
   /* 연결 상태 */
@@ -132,10 +152,10 @@
 <body>
 <main>
   <header class="hero">
-    <img src="/icon.png" alt="">
+    <img src="/icon.png?v=1.4" alt="재잘이">
     <div>
-      <h1>게시 도우미</h1>
-      <p class="sub">글 한 번 쓰면 카페랑 페이스북에 쏙쏙 올려드려요 ✨</p>
+      <h1>재잘이</h1>
+      <p class="sub">까마귀 재잘이가 타닥타닥 올려드려요 ✍️</p>
     </div>
   </header>
 
@@ -171,20 +191,21 @@
     <input type="text" id="sClientId" autocomplete="off">
     <label for="sClientSecret">Client Secret</label>
     <input type="password" id="sClientSecret" autocomplete="off">
-    <label for="sCafeUrl">글 올릴 게시판 주소</label>
-    <input type="text" id="sCafeUrl" placeholder="카페에서 게시판을 열고 주소창의 주소를 복사해 붙여넣기">
-    <div class="hint" id="sBoard"></div>
+    <label>📋 글 올릴 게시판</label>
+    <div class="hint" style="margin-top:0">카페에서 게시판을 열고 주소창의 주소를 붙여넣으세요. 하나 넣으면 아래에 새 칸이 생겨요.</div>
+    <div id="boardRows"></div>
     <div class="row" style="margin-top:12px"><button type="button" id="sSave">저장</button></div>
     <div class="status" id="sStatus"></div>
   </details>
 
   <form class="card" id="postForm">
     <label>📮 어디에 올릴까요?</label>
-    <div class="targets">
+    <div class="targets" id="targets">
       <label class="hidden" id="fbTarget"><input type="checkbox" name="target" value="facebook" checked> 페이스북 페이지</label>
-      <label class="hidden" id="naverTarget"><input type="checkbox" name="target" value="naver" checked> 네이버 카페</label>
+      <span id="naverTargets" class="targets"></span>
       <label id="fbMeTarget"><input type="checkbox" name="target" value="fbme"> 페이스북 내 계정 (복사해서 붙여넣기)</label>
     </div>
+    <div class="hint hidden" id="dupHint">💡 같은 글을 한 카페의 여러 게시판에 올리면 카페 규칙에 따라 "도배"로 볼 수 있어요.</div>
 
     <div id="titleBox" class="hidden">
       <label for="title">🏷️ 카페 글 제목</label>
@@ -198,12 +219,15 @@
     <label for="link">🔗 링크 (선택)</label>
     <input type="url" id="link" placeholder="https://">
 
-    <div id="fbOnly">
-      <label for="image">📷 사진 (선택 · 페이스북 페이지만)</label>
-      <input type="file" id="image" accept="image/*">
-      <div class="hint">사진을 넣으면 링크는 무시되고 사진 게시물로 올라갑니다.</div>
+    <label>📷 사진 (선택 · 최대 10장)</label>
+    <div class="photos" id="photos">
+      <label class="add-photo" for="image" title="사진 추가">＋<span>사진 추가</span></label>
+    </div>
+    <input type="file" id="image" accept="image/*" multiple class="hidden">
+    <div class="hint" id="photoHint">네이버 카페에는 사진이 글과 함께 올라가요. 페이스북 내 계정은 [사진 복사] 버튼으로 붙여넣어요.</div>
 
-      <label class="row" style="font-weight:normal"><input type="checkbox" id="scheduleOn"> 예약 게시 (페이스북만)</label>
+    <div id="fbOnly" class="hidden">
+      <label class="row" style="font-family:inherit; font-size:16px"><input type="checkbox" id="scheduleOn"> 예약 게시 (페이스북 페이지만)</label>
       <input type="datetime-local" id="scheduleAt" class="hidden">
       <div class="hint hidden" id="scheduleHint">지금으로부터 최소 10분 이후로 설정하세요.</div>
     </div>
@@ -221,13 +245,15 @@
     </div>
     <ul id="scheduledList"><li class="when">불러오는 중…</li></ul>
   </section>
-  <footer class="hint" style="grid-column:1 / -1; text-align:center; margin-top:4px">🐦‍⬛ 게시 도우미 · 빌드 <span id="build">-</span></footer>
+  <footer class="hint" style="grid-column:1 / -1; text-align:center; margin-top:4px">🐦‍⬛ 재잘이 · 빌드 <span id="build">-</span></footer>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-const NAMES = { facebook: '페이스북 페이지', naver: '네이버 카페', fbme: '페이스북 내 계정' };
+const NAMES = { facebook: '페이스북 페이지', fbme: '페이스북 내 계정' };
+const MAX_PHOTOS = 10;
 let password = '';
 try { password = sessionStorage.getItem('appPassword') || ''; } catch {}
+let photos = []; // { name, type, base64, url }
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -245,20 +271,47 @@ function setState(el, text, kind) {
   el.className = 'state ' + (kind || '');
 }
 
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
 function selectedTargets() {
   return [...document.querySelectorAll('input[name=target]:checked')]
-    .filter((el) => !el.closest('label').classList.contains('hidden'))
-    .map((el) => el.value);
+    .filter((input) => !input.closest('label').classList.contains('hidden'))
+    .map((input) => input.value);
+}
+
+function targetLabel(t) {
+  return NAMES[t] || document.querySelector(`input[name=target][value="${CSS.escape(t)}"]`)?.dataset.name || t;
 }
 
 function updateForm() {
   const targets = selectedTargets();
-  $('titleBox').classList.toggle('hidden', !targets.includes('naver'));
+  const naverCount = targets.filter((t) => t.startsWith('naver:')).length;
+  $('titleBox').classList.toggle('hidden', !naverCount);
+  $('dupHint').classList.toggle('hidden', naverCount < 2);
   $('fbOnly').classList.toggle('hidden', !targets.includes('facebook'));
   const scheduling = targets.includes('facebook') && $('scheduleOn').checked;
   $('scheduleAt').classList.toggle('hidden', !scheduling);
   $('scheduleHint').classList.toggle('hidden', !scheduling);
   $('submitBtn').textContent = scheduling ? '⏰ 예약하기' : '🚀 게시하기';
+}
+
+// 등록한 게시판마다 "어디에 올릴까요?" 알약 버튼
+function renderNaverTargets(boards) {
+  const box = $('naverTargets');
+  const checked = new Set(selectedTargets());
+  const first = !box.dataset.ready;
+  box.innerHTML = '';
+  for (const b of boards) {
+    const input = el('input', { type: 'checkbox', name: 'target', value: b.id, checked: first ? boards.indexOf(b) === 0 : checked.has(b.id) });
+    input.dataset.name = `네이버 카페 · ${b.name}`;
+    input.addEventListener('change', updateForm);
+    box.append(el('label', { className: 'naver-pill' }, input, ` ☕ ${b.name}`));
+  }
+  box.dataset.ready = '1';
 }
 
 async function loadStatus() {
@@ -275,7 +328,7 @@ async function loadStatus() {
   $('build').textContent = status.build;
   $('serviceUrl').textContent = $('serviceUrl2').textContent = status.setup.serviceUrl;
   $('callbackUrl').textContent = $('callbackUrl2').textContent = status.setup.naverCallbackUrl;
-  loadSettingsForm(!status.naver);
+  loadSettingsForm(!status.naver || !status.naver.boards.length);
 
   if (status.facebook) {
     $('fbConn').classList.remove('hidden');
@@ -287,10 +340,10 @@ async function loadStatus() {
   }
   if (status.naver) {
     $('naverConn').classList.remove('hidden');
-    $('naverTarget').classList.remove('hidden');
     $('naverLogin').textContent = status.naver.connected ? '다시 로그인' : '네이버 로그인';
-    if (status.naver.connected) setState($('naverState'), '로그인됨', 'ok');
+    if (status.naver.connected) setState($('naverState'), `로그인됨 · 게시판 ${status.naver.boards.length}개`, 'ok');
     else setState($('naverState'), '로그인 필요', 'err');
+    renderNaverTargets(status.naver.boards);
   }
   updateForm();
 }
@@ -300,58 +353,107 @@ async function loadScheduled() {
   try {
     const { posts } = await api('/api/scheduled');
     list.innerHTML = '';
-    if (!posts.length) { list.innerHTML = '<li class="when">예약된 게시물이 없습니다.</li>'; return; }
+    if (!posts.length) { list.append(el('li', { className: 'when', textContent: '예약된 게시물이 없습니다.' })); return; }
     for (const p of posts) {
-      const li = document.createElement('li');
-      const text = document.createElement('div');
-      const when = document.createElement('div');
-      when.className = 'when';
-      when.textContent = new Date(p.scheduled_publish_time * 1000).toLocaleString('ko-KR');
-      const msg = document.createElement('div');
-      msg.className = 'msg';
-      msg.textContent = p.message || '(사진/링크 게시물)';
-      text.append(when, msg);
-      const del = document.createElement('button');
-      del.className = 'secondary';
-      del.type = 'button';
-      del.textContent = '취소';
+      const del = el('button', { className: 'secondary', type: 'button', textContent: '취소' });
       del.onclick = async () => {
         if (!confirm('이 예약 게시물을 취소(삭제)할까요?')) return;
         try { await api('/api/posts/' + encodeURIComponent(p.id), { method: 'DELETE' }); loadScheduled(); }
         catch (err) { alert(err.message); }
       };
-      li.append(text, del);
-      list.append(li);
+      list.append(el('li', {},
+        el('div', {},
+          el('div', { className: 'when', textContent: new Date(p.scheduled_publish_time * 1000).toLocaleString('ko-KR') }),
+          el('div', { className: 'msg', textContent: p.message || '(사진/링크 게시물)' })),
+        del));
     }
   } catch (err) {
     list.innerHTML = '';
-    const li = document.createElement('li');
-    li.className = 'when';
-    li.textContent = `불러오기 실패: ${err.message}`;
-    list.append(li);
+    list.append(el('li', { className: 'when', textContent: `불러오기 실패: ${err.message}` }));
   }
 }
 
-function readFileBase64(file) {
-  return new Promise((resolve, reject) => {
+// ---- 사진: 긴 변 2048px 로 줄여서 JPEG 로 (보내는 시간과 용량을 줄임) ----
+async function shrinkPhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+  const canvas = el('canvas', { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
+  const base64 = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1]);
     reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   });
+  return { name: file.name.replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', base64, url: URL.createObjectURL(blob) };
+}
+
+function renderPhotos() {
+  const box = $('photos');
+  box.querySelectorAll('.thumb').forEach((n) => n.remove());
+  photos.forEach((p, i) => {
+    const remove = el('button', { type: 'button', className: 'remove', title: '빼기', textContent: '✕' });
+    remove.onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderPhotos(); };
+    box.insertBefore(el('div', { className: 'thumb' }, el('img', { src: p.url, alt: p.name }), remove), box.querySelector('.add-photo'));
+  });
+  box.querySelector('.add-photo').classList.toggle('hidden', photos.length >= MAX_PHOTOS);
+}
+
+$('image').addEventListener('change', async () => {
+  const files = [...$('image').files];
+  $('image').value = '';
+  const room = MAX_PHOTOS - photos.length;
+  if (files.length > room) alert(`사진은 ${MAX_PHOTOS}장까지 넣을 수 있어요. 앞의 ${room}장만 넣을게요.`);
+  for (const file of files.slice(0, room)) {
+    try { photos.push(await shrinkPhoto(file)); } catch { alert(`${file.name} 은(는) 열 수 없는 사진이에요.`); }
+    renderPhotos();
+  }
+});
+
+// 페이스북 붙여넣기용: 사진을 PNG 로 클립보드에 복사 (브라우저는 PNG 만 복사 가능)
+async function photoPng(p) {
+  const bitmap = await createImageBitmap(await (await fetch(p.url)).blob());
+  const canvas = el('canvas', { width: bitmap.width, height: bitmap.height });
+  canvas.getContext('2d').drawImage(bitmap, 0, 0);
+  return new Promise((r) => canvas.toBlob(r, 'image/png'));
 }
 
 function celebrate() {
-  const emojis = ['🎉', '✨', '💖', '🌈', '⭐', '🎈', '💜'];
+  const emojis = ['🎉', '✨', '💜', '🪶', '⭐', '📝', '🐦‍⬛'];
   for (let i = 0; i < 24; i++) {
-    const el = document.createElement('div');
-    el.className = 'confetti';
-    el.textContent = emojis[i % emojis.length];
-    el.style.left = Math.random() * 100 + 'vw';
-    el.style.animationDelay = Math.random() * 0.5 + 's';
-    document.body.append(el);
-    setTimeout(() => el.remove(), 2400);
+    const c = el('div', { className: 'confetti', textContent: emojis[i % emojis.length] });
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.animationDelay = Math.random() * 0.5 + 's';
+    document.body.append(c);
+    setTimeout(() => c.remove(), 2400);
   }
+}
+
+function fbMeResult(r) {
+  // 페이스북은 개인 계정 자동 게시를 막아둬서, 글(과 사진)을 복사하고 페이스북을 열어주는 것까지만 함
+  const div = el('div', { className: 'result', textContent: `👉 ${NAMES.fbme}: 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 붙여넣고(Ctrl+V) 게시하세요.` });
+  const open = el('a', { className: 'button fb-button', href: 'https://www.facebook.com/', target: '_blank', rel: 'noopener', textContent: '📋 복사하고 페이스북 열기' });
+  open.onclick = () => { navigator.clipboard?.writeText(r.text).catch(() => {}); };
+  const buttons = el('div', { className: 'row', style: 'margin-top:8px' }, open);
+  r.photos.forEach((p, i) => {
+    const b = el('button', { type: 'button', className: 'secondary', textContent: `📷 사진 ${i + 1} 복사` });
+    b.onclick = async () => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': photoPng(p) })]);
+        b.textContent = `✅ 사진 ${i + 1} 복사됨 → Ctrl+V`;
+      } catch {
+        alert('사진을 복사하지 못했어요. 페이스북에서 [사진/동영상] 버튼으로 직접 넣어주세요.');
+      }
+    };
+    buttons.append(b);
+  });
+  if (r.photos.length) div.append(el('div', { className: 'hint', textContent: '사진은 글을 붙여넣은 다음, 한 장씩 [사진 복사] → 페이스북에서 Ctrl+V 하세요.' }));
+  div.append(buttons);
+  return div;
 }
 
 function showResults(results) {
@@ -359,30 +461,14 @@ function showResults(results) {
   box.className = 'status';
   box.innerHTML = '';
   for (const [target, r] of Object.entries(results)) {
-    const div = document.createElement('div');
-    div.className = 'result ' + (r.ok ? 'ok' : 'err');
-    if (r.manual) {
-      // 페이스북은 개인 계정 자동 게시를 막아둬서, 글을 복사하고 페이스북을 열어주는 것까지만 함
-      div.className = 'result';
-      div.textContent = `👉 ${NAMES[target]}: 아래 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 붙여넣고(Ctrl+V, 맥은 ⌘+V) 게시하세요. `;
-      const a = document.createElement('a');
-      a.className = 'button';
-      a.style.cssText = '--edge:#0f4fa8; --glow:rgba(24,119,242,.5); background-image:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), linear-gradient(135deg, #3b8cff, var(--fb));';
-      a.href = 'https://www.facebook.com/';
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = '📋 복사하고 페이스북 열기';
-      a.onclick = () => { navigator.clipboard?.writeText(r.text).catch(() => {}); };
-      div.append(a);
-    } else if (r.ok) {
-      div.textContent = `✅ ${NAMES[target]}: ${r.scheduled ? '예약 완료' : '게시 완료'} `;
-      if (r.url) {
-        const a = document.createElement('a');
-        a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '글 보기';
-        div.append(a);
-      }
+    const name = r.name || targetLabel(target);
+    if (r.manual) { box.append(fbMeResult(r)); continue; }
+    const div = el('div', { className: 'result ' + (r.ok ? 'ok' : 'err') });
+    if (r.ok) {
+      div.textContent = `✅ ${name}: ${r.scheduled ? '예약 완료' : '게시 완료'} `;
+      if (r.url) div.append(el('a', { href: r.url, target: '_blank', rel: 'noopener', textContent: '글 보기' }));
     } else {
-      div.textContent = `❌ ${NAMES[target]}: ${r.error}`;
+      div.textContent = `❌ ${name}: ${r.error}`;
     }
     box.append(div);
   }
@@ -390,8 +476,54 @@ function showResults(results) {
 
 $('message').addEventListener('input', () => { $('count').textContent = $('message').value.length; });
 $('scheduleOn').addEventListener('change', updateForm);
-document.querySelectorAll('input[name=target]').forEach((el) => el.addEventListener('change', updateForm));
+document.querySelectorAll('input[name=target]').forEach((input) => input.addEventListener('change', updateForm));
 $('refreshBtn').addEventListener('click', loadScheduled);
+
+// ---- 네이버 카페 설정: 게시판 칸은 하나씩 늘어남 ----
+function boardRow(board = {}) {
+  const url = el('input', { type: 'text', className: 'b-url', placeholder: '게시판 주소 붙여넣기 (https://cafe.naver.com/...)', autocomplete: 'off' });
+  const name = el('input', { type: 'text', className: 'b-name', placeholder: '게시판 이름 (자동으로 찾아요)', autocomplete: 'off' });
+  const remove = el('button', { type: 'button', className: 'secondary', title: '이 게시판 빼기', textContent: '✕' });
+  const info = el('div', { className: 'hint b-info' });
+  const row = el('div', { className: 'board-row' }, el('div', { className: 'row' }, url, remove), name, info);
+  if (board.clubId) {
+    url.value = `https://cafe.naver.com/f-e/cafes/${board.clubId}/menus/${board.menuId}`;
+    name.value = board.name || '';
+    info.textContent = `카페 번호 ${board.clubId} · 게시판 번호 ${board.menuId}`;
+  } else {
+    name.classList.add('hidden');
+  }
+  let last = url.value;
+  async function lookUp() {
+    const value = url.value.trim();
+    if (!value || value === last) return;
+    last = value;
+    info.textContent = '게시판 찾는 중…';
+    info.className = 'hint b-info';
+    try {
+      const b = await api('/api/naver/board-info', { method: 'POST', body: JSON.stringify({ url: value }) });
+      name.classList.remove('hidden');
+      if (!name.value) name.value = b.name;
+      info.textContent = b.name
+        ? `✅ 찾았어요! 카페 번호 ${b.clubId} · 게시판 번호 ${b.menuId}`
+        : `카페 번호 ${b.clubId} · 게시판 번호 ${b.menuId} (이름을 못 찾았어요. 직접 적어주세요)`;
+    } catch (err) {
+      info.textContent = err.message;
+      info.className = 'hint b-info err';
+    }
+    ensureEmptyRow();
+  }
+  url.addEventListener('change', lookUp);
+  url.addEventListener('paste', () => setTimeout(lookUp, 0));
+  remove.onclick = () => { row.remove(); ensureEmptyRow(); };
+  return row;
+}
+
+// 맨 아래에는 항상 빈 칸이 하나 있게
+function ensureEmptyRow() {
+  const rows = [...$('boardRows').querySelectorAll('.board-row')];
+  if (!rows.length || rows.at(-1).querySelector('.b-url').value.trim()) $('boardRows').append(boardRow());
+}
 
 async function loadSettingsForm(openIt) {
   try {
@@ -399,11 +531,13 @@ async function loadSettingsForm(openIt) {
     if (!s.canSave) return;
     $('settingsCard').classList.remove('hidden');
     if (openIt) $('settingsCard').open = true;
+    $('boardRows').innerHTML = '';
     if (s.naver) {
       $('sClientId').value = s.naver.clientId;
       $('sClientSecret').placeholder = s.naver.hasSecret ? '저장되어 있음 (바꿀 때만 입력)' : '';
-      $('sBoard').textContent = `지금 설정: 카페 번호 ${s.naver.clubId}, 게시판 번호 ${s.naver.menuId}`;
+      for (const b of s.naver.boards) $('boardRows').append(boardRow(b));
     }
+    ensureEmptyRow();
   } catch {}
 }
 
@@ -411,15 +545,17 @@ $('sSave').addEventListener('click', async () => {
   const st = $('sStatus');
   st.className = 'status';
   st.textContent = '저장 중…';
+  const boards = [...$('boardRows').querySelectorAll('.board-row')]
+    .map((row) => ({ url: row.querySelector('.b-url').value.trim(), name: row.querySelector('.b-name').value.trim() }))
+    .filter((b) => b.url);
   try {
     await api('/api/settings', {
       method: 'POST',
-      body: JSON.stringify({ clientId: $('sClientId').value, clientSecret: $('sClientSecret').value, cafeUrl: $('sCafeUrl').value }),
+      body: JSON.stringify({ clientId: $('sClientId').value, clientSecret: $('sClientSecret').value, boards }),
     });
     st.className = 'status ok';
-    st.textContent = '저장했어요! 이제 위의 초록색 [네이버 로그인] 버튼을 눌러주세요.';
+    st.textContent = `저장했어요! (게시판 ${boards.length}개) 로그인이 필요하면 위의 [네이버 로그인]을 눌러주세요.`;
     $('sClientSecret').value = '';
-    $('sCafeUrl').value = '';
     loadStatus();
   } catch (err) {
     st.className = 'status err';
@@ -443,47 +579,57 @@ $('pwBtn').addEventListener('click', () => {
   loadStatus();
 });
 
+function fail(text) {
+  $('status').className = 'status err';
+  $('status').textContent = text;
+}
+
 $('postForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const targets = selectedTargets();
   const message = $('message').value;
   const link = $('link').value.trim();
-  const useFb = targets.includes('facebook');
-  const file = useFb ? $('image').files[0] : undefined;
-  if (!targets.length) { $('status').className = 'status err'; $('status').textContent = '올릴 곳을 선택하세요.'; return; }
-  if (!message.trim() && !link && !file) { $('status').className = 'status err'; $('status').textContent = '올릴 내용을 입력하세요.'; return; }
+  if (!targets.length) return fail('올릴 곳을 선택하세요.');
+  if (!message.trim() && !link && !photos.length) return fail('올릴 내용을 입력하세요.');
 
   const body = { targets: targets.filter((t) => t !== 'fbme'), title: $('title').value, message, link };
-  const fbMe = targets.includes('fbme') ? { ok: true, manual: true, text: [message, link].filter(Boolean).join('\n\n') } : null;
-  if (useFb && $('scheduleOn').checked) {
-    if (!$('scheduleAt').value) { $('status').className = 'status err'; $('status').textContent = '예약 시각을 선택하세요.'; return; }
+  const fbMe = targets.includes('fbme')
+    ? { ok: true, manual: true, text: [message, link].filter(Boolean).join('\n\n'), photos: [...photos] }
+    : null;
+  if (targets.includes('facebook') && $('scheduleOn').checked) {
+    if (!$('scheduleAt').value) return fail('예약 시각을 선택하세요.');
     body.scheduleAt = new Date($('scheduleAt').value).toISOString();
-    if (targets.includes('naver') && !confirm('네이버 카페는 예약이 안 돼서 카페에는 올라가지 않아요. 페이스북만 예약할까요?')) return;
+    if (body.targets.some((t) => t.startsWith('naver:')) && !confirm('네이버 카페는 예약이 안 돼서 카페에는 올라가지 않아요. 페이스북 페이지만 예약할까요?')) return;
     body.targets = ['facebook'];
-  } else if (!confirm(`${targets.map((t) => NAMES[t]).join(', ')}에 지금 바로 올릴까요?`)) {
+  } else if (!confirm(`${targets.map(targetLabel).join(', ')}에 지금 바로 올릴까요?`)) {
     return;
   }
 
   $('submitBtn').disabled = true;
   $('status').className = 'status';
-  $('status').textContent = '올리는 중…';
+  $('status').textContent = photos.length ? `사진 ${photos.length}장과 함께 올리는 중…` : '올리는 중…';
   try {
-    if (file) body.image = { name: file.name, type: file.type, base64: await readFileBase64(file) };
+    if (photos.length) body.images = photos.map(({ name, type, base64 }) => ({ name, type, base64 }));
     const { results } = body.targets.length
       ? await api('/api/posts', { method: 'POST', body: JSON.stringify(body) })
       : { results: {} };
     if (fbMe) results.fbme = fbMe;
     showResults(results);
     if (Object.values(results).some((r) => r.ok && !r.manual)) celebrate();
+    // 다 성공했으면 비우기 (페이스북 내 계정의 [사진 복사]를 위해 사진 미리보기 주소는 남겨둠)
     if (Object.values(results).every((r) => r.ok)) {
-      $('postForm').reset();
+      $('message').value = '';
+      $('title').value = '';
+      $('link').value = '';
       $('count').textContent = '0';
+      if (!fbMe) photos.forEach((p) => URL.revokeObjectURL(p.url));
+      photos = [];
+      renderPhotos();
       updateForm();
     }
     if (results.facebook?.scheduled) loadScheduled();
   } catch (err) {
-    $('status').className = 'status err';
-    $('status').textContent = `실패: ${err.message}`;
+    fail(`실패: ${err.message}`);
   } finally {
     $('submitBtn').disabled = false;
   }
@@ -493,7 +639,7 @@ const naverMsg = {
   ok: '네이버 로그인 완료!',
   failed: '네이버 로그인에 실패했어요. 다시 시도해주세요.',
   password: '로그인 시간이 지났어요. [네이버 로그인]을 다시 눌러주세요.',
-  'not-configured': '네이버 카페 설정이 없습니다. .env 파일을 확인해주세요.',
+  'not-configured': '네이버 카페 설정이 없습니다. [네이버 카페 설정]을 확인해주세요.',
 }[new URLSearchParams(location.search).get('naver')];
 if (naverMsg) { alert(naverMsg); history.replaceState(null, '', '/'); }
 

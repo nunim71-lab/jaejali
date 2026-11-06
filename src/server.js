@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 웹 UI 서버: 브라우저에서 글을 쓰면 페이스북 페이지와 네이버 카페에 대신 올려줍니다.
+// 재잘이 웹 UI 서버: 브라우저에서 글을 쓰면 네이버 카페(와 페이스북 페이지)에 대신 올려줍니다.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -7,13 +7,13 @@ import { readFile } from 'node:fs/promises';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseCafeBoardUrl } from './naver.js';
+import { MAX_IMAGES, boardKey, boardLabel, fetchBoardName, parseCafeBoardUrl } from './naver.js';
 import { ROOT, loadSettings, publish } from './publish.js';
 
 // 빌드 번호: 업데이트할 때마다 package.json 의 build 끝자리를 1씩 올림 (1.3 → 1.4)
 export const BUILD = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).build;
 
-const MAX_BODY_BYTES = 15 * 1024 * 1024; // 사진 업로드 포함 최대 15MB
+const MAX_BODY_BYTES = 60 * 1024 * 1024; // 사진 업로드 포함 최대 60MB
 
 class RequestError extends Error {
   constructor(message, status = 400) {
@@ -37,7 +37,7 @@ async function readJson(req) {
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new RequestError('요청이 너무 큽니다 (최대 15MB).', 413);
+    if (size > MAX_BODY_BYTES) throw new RequestError('사진이 너무 커요 (모두 합쳐 최대 60MB). 사진 수를 줄여주세요.', 413);
     chunks.push(chunk);
   }
   try {
@@ -56,8 +56,15 @@ function passwordMatches(given, password) {
 
 const TICKET_TTL_MS = 2 * 60 * 1000;
 
-export function createServer({ clients: initialClients, password = '', publicUrl = 'http://127.0.0.1:3000', saveSettings }) {
+export function createServer({ clients: initialClients, password = '', publicUrl = 'http://127.0.0.1:3000', saveSettings, lookupBoardName = fetchBoardName }) {
   let clients = initialClients; // 화면에서 설정을 저장하면 바뀜
+  // 게시판 이름 찾기는 느릴 수 있어서 한 번 찾은 결과(못 찾은 것도)를 기억해 둠
+  const boardNames = new Map();
+  const boardName = async (clubId, menuId) => {
+    const key = `${clubId}:${menuId}`;
+    if (!boardNames.has(key)) boardNames.set(key, await lookupBoardName(clubId, menuId));
+    return boardNames.get(key);
+  };
   const naverStates = new Set(); // 네이버 로그인 위조 방지용 state 값
   const loginTickets = new Map(); // 비밀번호 확인 후 발급하는 일회용 로그인 표 (주소에 비밀번호를 넣지 않기 위함)
 
@@ -66,7 +73,7 @@ export function createServer({ clients: initialClients, password = '', publicUrl
     const { facebook, naver } = clients;
     try {
       if (req.method === 'GET' && url.pathname === '/icon.png') {
-        res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
+        res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache' }); // 업데이트하면 바로가기 아이콘과 같은 새 그림이 보이게
         return res.end(await readFile(path.join(ROOT, 'public', 'icon.png')));
       }
 
@@ -107,27 +114,43 @@ export function createServer({ clients: initialClients, password = '', publicUrl
 
       // 화면에서 하는 네이버 카페 설정 (Client Secret은 화면에 다시 보여주지 않음)
       if (req.method === 'GET' && url.pathname === '/api/settings') {
+        // 이름이 비어 있는 게시판(예전 버전에서 옮겨온 것 등)은 이름을 찾아서 채워 보여줌
+        const boards = naver
+          ? await Promise.all(naver.boards.map(async (b) => ({ ...b, name: b.name || (await boardName(b.clubId, b.menuId)) })))
+          : [];
         return sendJson(res, 200, {
           canSave: Boolean(saveSettings),
-          naver: naver
-            ? { clientId: naver.clientId, clubId: naver.clubId, menuId: naver.menuId, hasSecret: Boolean(naver.clientSecret) }
-            : null,
+          naver: naver ? { clientId: naver.clientId, hasSecret: Boolean(naver.clientSecret), boards } : null,
         });
+      }
+
+      // 게시판 주소를 넣으면 카페 번호·게시판 번호·게시판 이름을 알려줌
+      if (req.method === 'POST' && url.pathname === '/api/naver/board-info') {
+        const { url: boardUrl } = await readJson(req);
+        const board = parseCafeBoardUrl(boardUrl);
+        if (!board) throw new RequestError('게시판 주소에서 카페 번호와 게시판 번호를 찾지 못했어요. 카페에서 게시판을 클릭한 뒤 주소를 다시 복사해 주세요.');
+        return sendJson(res, 200, { ...board, name: await boardName(board.clubId, board.menuId) });
       }
 
       if (req.method === 'POST' && url.pathname === '/api/settings') {
         if (!saveSettings) throw new RequestError('이 서버에서는 화면에서 설정을 바꿀 수 없습니다.');
         const body = await readJson(req);
-        const board = body.cafeUrl ? parseCafeBoardUrl(body.cafeUrl) : null;
-        if (body.cafeUrl && !board) {
-          throw new RequestError('게시판 주소에서 카페 번호와 게시판 번호를 찾지 못했어요. 게시판 주소를 다시 복사해 주세요.');
+        let boards;
+        if (Array.isArray(body.boards)) {
+          boards = body.boards.map((b) => {
+            const parsed = b.url ? parseCafeBoardUrl(b.url) : { clubId: b.clubId, menuId: b.menuId };
+            if (!parsed?.clubId || !parsed?.menuId) {
+              throw new RequestError(`게시판 주소를 확인해 주세요: ${b.url || '(빈칸)'}`);
+            }
+            return { clubId: String(parsed.clubId), menuId: String(parsed.menuId), name: String(b.name || '').trim() };
+          });
+          if (!boards.length) throw new RequestError('게시판을 하나 이상 넣어주세요.');
         }
         try {
           clients = await saveSettings({
             NAVER_CLIENT_ID: body.clientId,
             NAVER_CLIENT_SECRET: body.clientSecret,
-            NAVER_CAFE_CLUB_ID: board?.clubId ?? body.clubId,
-            NAVER_CAFE_MENU_ID: board?.menuId ?? body.menuId,
+            NAVER_BOARDS: boards,
           });
         } catch (err) {
           throw new RequestError(err.message.replace('.env 파일에 ', '').replace(' README의 네이버 카페 설정을 확인하세요.', ' 빈칸을 채워주세요.'));
@@ -158,7 +181,12 @@ export function createServer({ clients: initialClients, password = '', publicUrl
             status.facebook = { connected: false, error: err.message };
           }
         }
-        if (naver) status.naver = { connected: await naver.isLoggedIn() };
+        if (naver) {
+          status.naver = {
+            connected: await naver.isLoggedIn(),
+            boards: naver.boards.map((b) => ({ id: boardKey(b), name: boardLabel(b) })),
+          };
+        }
         return sendJson(res, 200, status);
       }
 
@@ -175,18 +203,18 @@ export function createServer({ clients: initialClients, password = '', publicUrl
       }
 
       if (req.method === 'POST' && url.pathname === '/api/posts') {
-        const { targets, title, message, link, imageUrl, image, scheduleAt } = await readJson(req);
+        const { targets, title, message, link, imageUrl, image, images = [], scheduleAt } = await readJson(req);
+        const uploaded = (image?.base64 ? [image, ...images] : images).filter((img) => img?.base64);
+        if (uploaded.length > MAX_IMAGES) throw new RequestError(`사진은 한 번에 ${MAX_IMAGES}장까지 올릴 수 있어요.`);
         const results = await publish(clients, {
           targets,
           title,
           message,
           link,
           scheduleAt,
-          image: imageUrl
-            ? { url: imageUrl }
-            : image?.base64
-              ? { data: Buffer.from(image.base64, 'base64'), filename: image.name, contentType: image.type }
-              : undefined,
+          images: imageUrl
+            ? [{ url: imageUrl }]
+            : uploaded.map((img) => ({ data: Buffer.from(img.base64, 'base64'), filename: img.name, contentType: img.type })),
         });
         return sendJson(res, 200, { results });
       }
@@ -241,13 +269,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   server.on('error', (err) => {
     if (err.code !== 'EADDRINUSE') throw err;
     // 바로가기를 한 번 더 눌렀을 때: 이미 켜져 있으니 화면만 열어줌
-    console.log(`게시 도우미가 이미 켜져 있어요. ${address} 을(를) 엽니다.`);
+    console.log(`재잘이가 이미 켜져 있어요. ${address} 을(를) 엽니다.`);
     openBrowser(address);
     process.exit(0);
   });
   server.listen(port, host, () => {
-    console.log(`게시 도우미 (빌드 ${BUILD}) 실행 중: ${address}`);
-    console.log('이 창을 닫으면 게시 도우미도 꺼집니다.');
+    console.log(`재잘이 (빌드 ${BUILD}) 실행 중: ${address}`);
+    console.log('이 창을 닫으면 재잘이도 꺼집니다.');
     openBrowser(address);
     const using = [clients.facebook && '페이스북 페이지', clients.naver && '네이버 카페'].filter(Boolean);
     console.log(using.length ? `사용 중: ${using.join(', ')}` : '아직 설정된 곳이 없습니다. 화면에서 안내를 확인하세요.');

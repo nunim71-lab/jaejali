@@ -6,9 +6,6 @@
 <meta name="color-scheme" content="light">
 <title>재잘이</title>
 <link rel="icon" href="/icon.png?v=1.4">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
 <style>
   :root {
     --bg1:#fff4f9; --bg2:#eef6ff; --bg3:#f1fff5;
@@ -21,7 +18,8 @@
   html { background:var(--bg2); }
   body {
     margin:0; color:var(--text); min-height:100vh;
-    font:16px/1.6 "Gowun Dodum", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    /* 전체 글꼴: 맑은 고딕 (윈도우 기본 글꼴) */
+    font:16px/1.6 "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
     background:
       radial-gradient(circle at 10% 0%, rgba(255,126,182,.25), transparent 40%),
       radial-gradient(circle at 95% 20%, rgba(96,165,250,.25), transparent 40%),
@@ -35,19 +33,19 @@
   .hero { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
   .hero img { width:84px; height:84px; filter:drop-shadow(0 8px 10px rgba(79,61,140,.25)); animation:float 3s ease-in-out infinite; }
   @keyframes float { 50% { transform:translateY(-6px) rotate(-4deg); } }
-  h1 { font-family:"Jua", sans-serif; font-weight:400; font-size:34px; margin:0; line-height:1.1;
+  h1 { font-weight:800; font-size:32px; letter-spacing:-0.5px; margin:0; line-height:1.1;
        background:linear-gradient(90deg, var(--pink), var(--purple), var(--blue)); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .sub { color:var(--muted); margin:4px 0 0; }
 
   /* 카드 */
   .card { background:var(--card); border:2px solid var(--line); border-radius:24px; padding:20px; margin-bottom:18px; box-shadow:var(--shadow); }
-  .card > strong, .card > summary strong, .card .row > strong { font-family:"Jua", sans-serif; font-weight:400; font-size:20px; }
+  .card > strong, .card > summary strong, .card .row > strong { font-weight:700; font-size:19px; }
   details.card > summary { cursor:pointer; list-style:none; }
   details.card > summary::-webkit-details-marker { display:none; }
   details.card > summary::after { content:"▾"; float:right; color:var(--purple); transition:transform .2s; }
   details.card[open] > summary::after { transform:rotate(180deg); }
 
-  label { display:block; font-family:"Jua", sans-serif; font-weight:400; font-size:17px; margin:16px 0 6px; }
+  label { display:block; font-weight:700; font-size:16px; margin:16px 0 6px; }
   label:first-child { margin-top:0; }
   textarea, input[type=text], input[type=url], input[type=password], input[type=datetime-local] {
     width:100%; padding:12px 14px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:inherit; font:inherit;
@@ -65,7 +63,7 @@
   button, a.button {
     --edge:#b4479a; --glow:rgba(255,126,182,.55);
     position:relative; border:0; border-radius:999px; cursor:pointer; color:#fff; text-decoration:none; display:inline-block;
-    font-family:"Jua", sans-serif; text-shadow:0 1px 1px rgba(0,0,0,.18);
+    font-family:inherit; font-weight:700; text-shadow:0 1px 1px rgba(0,0,0,.18);
     background-image:linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 55%), linear-gradient(135deg, var(--pink), var(--purple));
     box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.12), 0 5px 0 var(--edge), 0 12px 20px -8px var(--glow);
     transition:transform .08s, box-shadow .08s, filter .15s;
@@ -88,7 +86,7 @@
 
   /* 올릴 곳: 알약 모양 선택 버튼 */
   .targets { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
-  .targets label { font-family:inherit; font-size:15px; margin:0; display:flex; gap:8px; align-items:center; cursor:pointer;
+  .targets label { font-family:inherit; font-weight:500; font-size:15px; margin:0; display:flex; gap:8px; align-items:center; cursor:pointer;
                    padding:8px 16px; border-radius:999px; border:2px solid var(--line); background:var(--field); transition:background .15s, border-color .15s; }
   .targets label:has(input:checked) { color:#fff; border-color:transparent; text-shadow:0 1px 1px rgba(0,0,0,.2);
     box-shadow:inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.18), 0 4px 10px -4px rgba(0,0,0,.3); }
@@ -104,7 +102,7 @@
   .photos .thumb .remove { position:absolute; top:-8px; right:-8px; width:26px; height:26px; padding:0; font-size:13px; line-height:26px; border-radius:50%; }
   .photos .add-photo { margin:0; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer;
                        border:2px dashed var(--purple); background:var(--field); color:var(--purple); font-size:28px; line-height:1; }
-  .photos .add-photo span { font-family:"Gowun Dodum", sans-serif; font-size:12px; margin-top:4px; }
+  .photos .add-photo span { font-size:12px; margin-top:4px; }
   .photos .add-photo:hover { background:#f3eefe; }
 
   /* 네이버 카페 게시판 칸 */
@@ -117,7 +115,9 @@
   .targets input { accent-color:#fff; }
 
   /* 연결 상태 */
-  .conn { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 14px; margin-top:10px; border-radius:16px; background:var(--field); }
+  .conn { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 14px; margin-top:10px; border-radius:16px; background:var(--field); }
+  .conn > span:first-child { white-space:nowrap; flex-shrink:0; font-weight:700; }  /* "네이버 카페" 는 항상 한 줄 */
+  .conn > .row { margin-left:auto; justify-content:flex-end; }
   .conn .state { font-size:14px; padding:2px 10px; border-radius:999px; background:var(--line); color:var(--muted); }
   .conn .state.ok { background:#dcfce7; color:var(--ok); } .conn .state.err { background:#ffe4ec; color:var(--err); }
   .conn .state.ok::before { content:"✓ "; } .conn .state.err::before { content:"! "; }
@@ -341,8 +341,9 @@ async function loadStatus() {
   if (status.naver) {
     $('naverConn').classList.remove('hidden');
     $('naverLogin').textContent = status.naver.connected ? '다시 로그인' : '네이버 로그인';
-    if (status.naver.connected) setState($('naverState'), `로그인됨 · 게시판 ${status.naver.boards.length}개`, 'ok');
+    if (status.naver.connected) setState($('naverState'), '로그인됨', 'ok');
     else setState($('naverState'), '로그인 필요', 'err');
+    $('naverState').title = `게시판 ${status.naver.boards.length}개`;
     renderNaverTargets(status.naver.boards);
   }
   updateForm();

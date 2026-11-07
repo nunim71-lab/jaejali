@@ -1,7 +1,7 @@
 {
   "name": "fb-page-poster",
   "version": "1.0.0",
-  "build": "1.4",
+  "build": "1.5",
   "description": "내가 쓰라는 대로 페이스북 페이지와 네이버 카페에 글을 올려주는 앱",
   "type": "module",
   "main": "src/server.js",

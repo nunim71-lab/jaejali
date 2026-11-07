@@ -1,259 +1,409 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="black-gold">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>재잘이</title>
-<link rel="icon" href="/icon.png?v=1.4">
+<link rel="icon" href="/icon.png?v=1.5">
+<script>
+  // 고른 색상 테마를 화면이 그려지기 전에 적용 (깜빡임 방지)
+  try { document.documentElement.dataset.theme = localStorage.getItem('jaejali-theme') || 'black-gold'; } catch {}
+</script>
 <style>
-  :root {
-    --bg1:#fff4f9; --bg2:#eef6ff; --bg3:#f1fff5;
-    --card:#ffffff; --text:#3b3355; --muted:#8a82a6; --line:#ece6fb; --field:#fbf9ff;
-    --pink:#ff7eb6; --purple:#a78bfa; --blue:#60a5fa; --mint:#34d399; --yellow:#fcd34d;
-    --crow:#3b3563; --crow2:#5b4a9e; --violet:#7c3aed; --indigo:#4f46e5; --ok:#16a34a; --err:#e11d48;
-    --shadow:0 10px 30px -12px rgba(167,139,250,.45);
+  /* ===== 색상 테마 (설정 → 색상 테마에서 고름) ===== */
+  :root, [data-theme="purple"] {
+    --navy:#2a2350; --navy2:#3b3168; --tb3:#5a46b8; --accent:#7c5cf0; --accent2:#a58bff; --pink:#ff8fc2; --edge:#6a3fc7; --on-accent:#fff;
+    --bg:#f6f3ff; --card:#fff; --line:#e9e3fb; --text:#2d2650; --muted:#8b84a8; --ink:#4b4370;
+    --soft:#f1edff; --soft2:#ece7ff; --soft3:#faf8ff; --side-text:#c9c1ee;
+    --body1:#ffd9ec; --body2:#d6e6ff; --body3:#efeaff; --ph1:#ffc2dc; --ph2:#c9dbff; --fb1:#5a4aa8;
   }
+  [data-theme="black-gold"] {
+    --navy:#1c1b22; --navy2:#2b2a33; --tb3:#3d3a48; --accent:#e0a91f; --accent2:#ffd166; --pink:#ffe08a; --edge:#a87a0d; --on-accent:#24232b;
+    --bg:#f7f6f2; --card:#fff; --line:#ebe6d8; --text:#24232b; --muted:#8a8678; --ink:#4a4757;
+    --soft:#f3efe2; --soft2:#ece6d3; --soft3:#fbfaf6; --side-text:#bdb9c9;
+    --body1:#fff1c7; --body2:#e8e6ef; --body3:#f2f0ea; --ph1:#ffe7a3; --ph2:#dcd9e6; --fb1:#4a4858;
+  }
+  [data-theme="mint"] {
+    --navy:#0f3b3a; --navy2:#145250; --tb3:#1d6b66; --accent:#0d9488; --accent2:#5eead4; --pink:#6ee7b7; --edge:#0b6d63; --on-accent:#fff;
+    --bg:#f1fbf8; --card:#fff; --line:#d7efe8; --text:#123c3a; --muted:#6f8f8b; --ink:#2f5a56;
+    --soft:#e3f6f1; --soft2:#d6f0e9; --soft3:#f7fdfb; --side-text:#b6dcd6;
+    --body1:#d7f7ea; --body2:#dff1ff; --body3:#ecf8f4; --ph1:#bff0e0; --ph2:#cfe8ff; --fb1:#1d6b66;
+  }
+  [data-theme="coral"] {
+    --navy:#4a2c2a; --navy2:#6b3d36; --tb3:#8f4e42; --accent:#ff7a59; --accent2:#ffa48a; --pink:#ffc27a; --edge:#cf5235; --on-accent:#fff;
+    --bg:#fff8f3; --card:#fff; --line:#f5e1d6; --text:#3d2622; --muted:#a08378; --ink:#6a4a42;
+    --soft:#fff0e6; --soft2:#fde6d8; --soft3:#fffbf8; --side-text:#f1cfc4;
+    --body1:#ffe2d1; --body2:#fff3c9; --body3:#fff4ec; --ph1:#ffd3c2; --ph2:#ffe9b8; --fb1:#8f4e42;
+  }
+  [data-theme="sky"] {
+    --navy:#13294b; --navy2:#1d3d6e; --tb3:#2a5aa0; --accent:#3b82f6; --accent2:#7cb3ff; --pink:#67e8f9; --edge:#1d4fbf; --on-accent:#fff;
+    --bg:#f3f8ff; --card:#fff; --line:#dce8fb; --text:#172b4d; --muted:#7487a6; --ink:#3a4e72;
+    --soft:#e8f1ff; --soft2:#dde9ff; --soft3:#f8fbff; --side-text:#b9cdee;
+    --body1:#d9f3ff; --body2:#e2e5ff; --body3:#edf4ff; --ph1:#c9f0ff; --ph2:#d6dcff; --fb1:#2a5aa0;
+  }
+  :root { --ok:#16a34a; --err:#e11d48; }
+
   * { box-sizing:border-box; }
-  html { background:var(--bg2); }
+  html, body { height:100%; margin:0; }
   body {
-    margin:0; color:var(--text); min-height:100vh;
-    /* 전체 글꼴: 맑은 고딕 (윈도우 기본 글꼴) */
-    font:16px/1.6 "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
-    background:
-      radial-gradient(circle at 10% 0%, rgba(255,126,182,.25), transparent 40%),
-      radial-gradient(circle at 95% 20%, rgba(96,165,250,.25), transparent 40%),
-      radial-gradient(circle at 50% 100%, rgba(52,211,153,.2), transparent 45%),
-      linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3));
-    background-attachment:fixed;
+    /* 전체 글꼴: 맑은 고딕 */
+    font:14px/1.55 "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif; color:var(--text);
+    background:radial-gradient(circle at 15% 10%, var(--body1) 0, transparent 40%), radial-gradient(circle at 90% 90%, var(--body2) 0, transparent 45%), var(--body3);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
   }
-  main { max-width:620px; margin:0 auto; padding:28px 16px 56px; }
+  button, input, textarea { font:inherit; color:inherit; }
+  .hidden { display:none !important; }
 
-  /* 머리말 */
-  .hero { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
-  .hero img { width:84px; height:84px; filter:drop-shadow(0 8px 10px rgba(79,61,140,.25)); animation:float 3s ease-in-out infinite; }
-  @keyframes float { 50% { transform:translateY(-6px) rotate(-4deg); } }
-  h1 { font-weight:800; font-size:32px; letter-spacing:-0.5px; margin:0; line-height:1.1;
-       background:linear-gradient(90deg, var(--pink), var(--purple), var(--blue)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .sub { color:var(--muted); margin:4px 0 0; }
-
-  /* 카드 */
-  .card { background:var(--card); border:2px solid var(--line); border-radius:24px; padding:20px; margin-bottom:18px; box-shadow:var(--shadow); }
-  .card > strong, .card > summary strong, .card .row > strong { font-weight:700; font-size:19px; }
-  details.card > summary { cursor:pointer; list-style:none; }
-  details.card > summary::-webkit-details-marker { display:none; }
-  details.card > summary::after { content:"▾"; float:right; color:var(--purple); transition:transform .2s; }
-  details.card[open] > summary::after { transform:rotate(180deg); }
-
-  label { display:block; font-weight:700; font-size:16px; margin:16px 0 6px; }
-  label:first-child { margin-top:0; }
-  textarea, input[type=text], input[type=url], input[type=password], input[type=datetime-local] {
-    width:100%; padding:12px 14px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:inherit; font:inherit;
-    transition:border-color .15s, box-shadow .15s;
+  /* ===== 앱 창 =====
+     재잘이 창(앱 창)으로 열면 화면을 꽉 채우고, 큰 브라우저에서 열면 가운데 떠 있는 창처럼 보임 */
+  .window { width:100vw; height:100vh; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+  @media (min-width:1120px) and (min-height:780px) {
+    .window { width:1040px; height:720px; border-radius:22px; box-shadow:0 30px 60px -20px rgba(20,16,40,.45), 0 0 0 1px rgba(20,16,40,.08); }
   }
-  textarea:focus, input:focus { outline:none; border-color:var(--purple); box-shadow:0 0 0 4px rgba(167,139,250,.2); }
-  textarea { min-height:170px; resize:vertical; }
-  input[type=file] { font:inherit; color:var(--muted); }
-  input[type=checkbox] { accent-color:var(--purple); width:18px; height:18px; }
+
+  .titlebar { height:52px; flex:none; display:flex; align-items:center; gap:10px; padding:0 14px 0 16px; color:#fff;
+              background:linear-gradient(90deg, var(--navy), var(--navy2) 55%, var(--tb3)); }
+  .titlebar img { width:36px; height:36px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.3)); animation:float 3s ease-in-out infinite; }
+  @keyframes float { 50% { transform:translateY(-3px) rotate(-5deg); } }
+  .brand { font-size:19px; font-weight:800; letter-spacing:-.3px; }
+  .badge { font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.16); }
+  .titlebar .spacer { flex:1; }
+  .tb-btn { width:32px; height:32px; border-radius:10px; border:0; cursor:pointer; background:rgba(255,255,255,.12); color:#fff; font-size:15px; }
+  .tb-btn:hover { background:rgba(255,255,255,.22); }
+
+  .body { flex:1; display:flex; min-height:0; }
+
+  /* 왼쪽 메뉴 */
+  .side { width:92px; flex:none; background:var(--navy); color:var(--side-text); display:flex; flex-direction:column; align-items:center; padding:14px 0; gap:6px; }
+  .nav { width:72px; padding:10px 0 8px; border:0; border-radius:16px; background:transparent; color:inherit; cursor:pointer; text-align:center; font-size:12px; }
+  .nav .ic { font-size:22px; display:block; margin-bottom:3px; }
+  .nav:hover { background:rgba(255,255,255,.07); }
+  .nav.on { background:linear-gradient(160deg, var(--accent2), var(--accent)); color:var(--on-accent); font-weight:700; box-shadow:0 8px 16px -8px var(--accent); }
+  .side .grow { flex:1; }
+  .mini-conn { width:78px; font-size:10.5px; line-height:1.35; text-align:center; margin-top:8px; }
+  .mini-conn b { display:block; color:#fff; font-size:11px; white-space:nowrap; }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:3px; background:#9a95ab; }
+  .dot.ok { background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.2); }
+  .dot.err { background:#fb7185; box-shadow:0 0 0 3px rgba(251,113,133,.2); }
+  .dot.manual { background:var(--accent2); }
+
+  .pages { flex:1; min-width:0; display:flex; }
+  .page { flex:1; min-width:0; display:flex; overflow:auto; }
+
+  /* 공통 */
+  h2 { font-size:20px; font-weight:800; margin:0; letter-spacing:-.3px; }
+  h3 { font-size:15px; font-weight:800; margin:0; }
+  .muted { color:var(--muted); }
+  .hint { color:var(--muted); font-size:12.5px; }
+  .card { background:var(--card); border:1.5px solid var(--line); border-radius:18px; padding:16px 18px; box-shadow:0 12px 24px -18px rgba(20,16,40,.45); }
+  .field { display:block; font-weight:700; font-size:13px; margin:12px 0 6px; }
+  .input { width:100%; padding:10px 12px; border:1.5px solid var(--line); border-radius:12px; background:var(--soft3); outline:none; }
+  .input:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  code { background:var(--soft); border-radius:6px; padding:1px 6px; font-size:12px; word-break:break-all; }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .hint { color:var(--muted); font-size:14px; margin-top:4px; }
-  code { background:var(--field); border:1px dashed var(--line); border-radius:8px; padding:1px 6px; font-size:13px; word-break:break-all; }
 
-  /* 버튼: 위쪽은 반짝, 아래쪽은 진한 테두리로 입체감. 누르면 쏙 들어감 */
-  button, a.button {
-    --edge:#b4479a; --glow:rgba(255,126,182,.55);
-    position:relative; border:0; border-radius:999px; cursor:pointer; color:#fff; text-decoration:none; display:inline-block;
-    font-family:inherit; font-weight:700; text-shadow:0 1px 1px rgba(0,0,0,.18);
-    background-image:linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 55%), linear-gradient(135deg, var(--pink), var(--purple));
-    box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.12), 0 5px 0 var(--edge), 0 12px 20px -8px var(--glow);
-    transition:transform .08s, box-shadow .08s, filter .15s;
-  }
-  button { padding:12px 26px; font-size:18px; }
-  button:hover, a.button:hover { filter:brightness(1.05) saturate(1.1); transform:translateY(-1px); }
-  button:active, a.button:active {
-    transform:translateY(4px);
-    box-shadow:inset 0 2px 4px rgba(0,0,0,.15), 0 1px 0 var(--edge), 0 4px 8px -6px var(--glow);
-  }
-  button.secondary {
-    --edge:#d4c9f3; --glow:transparent; color:var(--purple); text-shadow:none; padding:6px 14px; font-size:15px;
-    background-image:linear-gradient(180deg, #ffffff, #f3eefe);
-  }
-  button:disabled { opacity:.6; cursor:default; transform:none; filter:none; }
-  #submitBtn { width:100%; font-size:21px; padding:14px; margin-bottom:5px; }
-  /* 링크 버튼(네이버 로그인, 페이스북 열기): 까마귀 남색~보라 */
-  a.button { --edge:#241f42; --glow:rgba(59,53,99,.45); padding:7px 14px; white-space:nowrap;
-             background-image:linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 55%), linear-gradient(135deg, #7a68d8, var(--crow)); }
+  .btn { height:38px; padding:0 18px; border:0; border-radius:12px; cursor:pointer; font-weight:700; color:var(--on-accent);
+         background:linear-gradient(135deg, var(--accent2), var(--accent));
+         box-shadow:inset 0 2px 0 rgba(255,255,255,.35), 0 3px 0 var(--edge), 0 8px 14px -8px var(--accent); transition:transform .08s, box-shadow .08s; }
+  .btn:active { transform:translateY(3px); box-shadow:inset 0 2px 4px rgba(0,0,0,.15), 0 0 0 var(--edge); }
+  .btn.dark { color:#fff; background:linear-gradient(135deg, var(--fb1), var(--navy)); box-shadow:inset 0 2px 0 rgba(255,255,255,.2), 0 3px 0 #000, 0 8px 14px -8px var(--navy); }
+  .btn.ghost { color:var(--ink); background:var(--soft); box-shadow:0 2px 0 var(--line); }
+  .btn.small { height:30px; padding:0 12px; font-size:12.5px; border-radius:10px; }
+  .btn:disabled { opacity:.6; cursor:default; transform:none; }
+  a.btn { display:inline-flex; align-items:center; text-decoration:none; }
 
-  /* 올릴 곳: 알약 모양 선택 버튼 */
-  .targets { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
-  .targets label { font-family:inherit; font-weight:500; font-size:15px; margin:0; display:flex; gap:8px; align-items:center; cursor:pointer;
-                   padding:8px 16px; border-radius:999px; border:2px solid var(--line); background:var(--field); transition:background .15s, border-color .15s; }
-  .targets label:has(input:checked) { color:#fff; border-color:transparent; text-shadow:0 1px 1px rgba(0,0,0,.2);
-    box-shadow:inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.18), 0 4px 10px -4px rgba(0,0,0,.3); }
-  #naverTargets { display:contents; }
-  .naver-pill:has(input:checked) { background:linear-gradient(135deg, #a78bfa, var(--violet)); }
-  #fbTarget:has(input:checked) { background:linear-gradient(135deg, #818cf8, var(--indigo)); }
-  #fbMeTarget:has(input:checked) { background:linear-gradient(135deg, var(--crow2), var(--crow)); }
+  /* ===== 글쓰기 ===== */
+  .compose { flex:1; min-width:0; padding:18px 20px; display:flex; flex-direction:column; gap:12px; }
+  .head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 13px; border-radius:999px; font-size:13px; cursor:pointer;
+          border:1.5px solid var(--line); background:var(--card); user-select:none; }
+  .chip input { display:none; }
+  .chip:has(input:checked) { color:var(--on-accent); border-color:transparent; background:linear-gradient(135deg, var(--accent2), var(--accent)); box-shadow:0 6px 12px -6px var(--accent); }
+  .chip.fb:has(input:checked) { color:#fff; background:linear-gradient(135deg, var(--fb1), var(--navy)); box-shadow:0 6px 12px -6px var(--navy); }
+  .chip.add { border-style:dashed; color:var(--accent); background:transparent; }
 
-  /* 사진 미리보기 */
-  .photos { display:flex; flex-wrap:wrap; gap:10px; }
-  .photos .thumb, .photos .add-photo { width:84px; height:84px; border-radius:16px; position:relative; }
-  .photos .thumb img { width:100%; height:100%; object-fit:cover; border-radius:16px; border:2px solid var(--line); }
-  .photos .thumb .remove { position:absolute; top:-8px; right:-8px; width:26px; height:26px; padding:0; font-size:13px; line-height:26px; border-radius:50%; }
-  .photos .add-photo { margin:0; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer;
-                       border:2px dashed var(--purple); background:var(--field); color:var(--purple); font-size:28px; line-height:1; }
-  .photos .add-photo span { font-size:12px; margin-top:4px; }
-  .photos .add-photo:hover { background:#f3eefe; }
+  .editor { flex:1; min-height:260px; display:flex; flex-direction:column; overflow:hidden; padding:0; }
+  .editor .title { border:0; border-bottom:1.5px dashed var(--line); padding:13px 18px 10px; font-size:16px; font-weight:700; outline:none; background:transparent; }
+  .editor textarea { flex:1; border:0; resize:none; outline:none; padding:12px 18px; font-size:14.5px; line-height:1.75; background:transparent; min-height:90px; }
+  .editor .extra { padding:0 18px 10px; display:flex; flex-direction:column; gap:8px; }
+  .photos { display:flex; gap:8px; flex-wrap:wrap; }
+  .thumb { width:62px; height:62px; border-radius:12px; position:relative; }
+  .thumb img { width:100%; height:100%; object-fit:cover; border-radius:12px; border:1.5px solid var(--line); }
+  .thumb button { position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; border:0; background:var(--navy); color:#fff; font-size:10px; cursor:pointer; }
+  .add-photo { width:62px; height:62px; border-radius:12px; border:1.5px dashed var(--accent2); display:grid; place-items:center; color:var(--accent); font-size:22px; background:var(--soft3); cursor:pointer; }
+  .toolbar { display:flex; align-items:center; gap:6px; padding:10px 12px; border-top:1.5px solid var(--line); background:var(--soft3); position:relative; }
+  .tool { white-space:nowrap; height:34px; padding:0 12px; border:0; border-radius:10px; display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink); background:var(--soft); cursor:pointer; }
+  .tool:hover { background:var(--soft2); }
+  .toolbar .spacer { flex:1; }
+  .count { color:var(--muted); font-size:12px; margin-right:4px; white-space:nowrap; }
+  .send { height:42px; padding:0 20px; border:0; border-radius:14px; cursor:pointer; font-weight:800; font-size:15px; white-space:nowrap; color:var(--on-accent);
+          background:linear-gradient(135deg, var(--pink), var(--accent));
+          box-shadow:inset 0 2px 0 rgba(255,255,255,.35), 0 4px 0 var(--edge), 0 12px 20px -8px var(--accent); transition:transform .08s, box-shadow .08s; }
+  .send:active { transform:translateY(4px); box-shadow:inset 0 2px 4px rgba(0,0,0,.15), 0 0 0 var(--edge); }
+  .send:disabled { opacity:.6; cursor:default; transform:none; }
+  .emoji-pop { position:absolute; bottom:52px; left:150px; z-index:5; display:grid; grid-template-columns:repeat(8, 32px); gap:4px; padding:8px;
+               background:var(--card); border:1.5px solid var(--line); border-radius:14px; box-shadow:0 12px 24px -10px rgba(20,16,40,.35); }
+  .emoji-pop button { width:32px; height:32px; border:0; border-radius:8px; background:transparent; font-size:18px; cursor:pointer; }
+  .emoji-pop button:hover { background:var(--soft); }
 
-  /* 네이버 카페 게시판 칸 */
-  .board-row { padding:10px; margin-top:10px; border-radius:16px; background:var(--field); border:2px solid var(--line); }
+  /* 미리보기 */
+  .preview { width:300px; flex:none; padding:18px 20px 16px 0; display:flex; flex-direction:column; gap:10px; min-height:0; }
+  .preview h3 { display:flex; justify-content:space-between; align-items:baseline; }
+  .tabs { display:flex; gap:6px; }
+  .tabs button { flex:1; padding:6px 0; border:0; border-radius:10px; font-size:12px; background:var(--soft2); color:var(--ink); cursor:pointer; }
+  .tabs button.on { background:var(--navy); color:#fff; }
+  .post { padding:14px; }
+  .who { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .who img { width:30px; height:30px; border-radius:50%; background:var(--soft); padding:2px; }
+  .who b { color:var(--text); font-size:13px; display:block; }
+  .post h4 { font-size:15px; margin:10px 0 4px; word-break:break-word; }
+  .post p { font-size:12.5px; color:var(--ink); line-height:1.6; margin:6px 0 0; white-space:pre-wrap; word-break:break-word; max-height:110px; overflow:hidden; }
+  .post .pimg { position:relative; margin-top:10px; }
+  .post .pimg img { width:100%; height:110px; object-fit:cover; border-radius:12px; display:block; }
+  .post .pimg span { position:absolute; right:8px; bottom:8px; background:rgba(0,0,0,.55); color:#fff; font-size:11px; padding:1px 8px; border-radius:999px; }
+  .post .plink { margin-top:8px; font-size:12px; color:var(--accent); word-break:break-all; }
+  .results { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+  .result { padding:9px 12px; border-radius:12px; font-size:12.5px; background:var(--soft); }
+  .result.ok { background:#ecfdf3; color:var(--ok); } .result.err { background:#fff1f5; color:var(--err); }
+  .result a { color:inherit; font-weight:700; }
+  .result .row { margin-top:6px; }
+  .bubble { display:flex; align-items:flex-end; gap:8px; }
+  .bubble img { width:62px; height:62px; flex:none; }
+  .bubble div { background:var(--card); border:1.5px solid var(--line); border-radius:16px 16px 16px 4px; padding:9px 12px; font-size:12.5px; color:var(--ink);
+                box-shadow:0 8px 16px -12px rgba(20,16,40,.5); }
+
+  /* ===== 다른 화면들 (게시판·올린 글·설정) ===== */
+  .stack { flex:1; padding:18px 22px; display:flex; flex-direction:column; gap:14px; max-width:720px; }
+  .conn-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; border-radius:14px; background:var(--soft3); margin-top:10px; }
+  .conn-row .name { font-weight:700; white-space:nowrap; }
+  .state { font-size:12.5px; padding:2px 10px; border-radius:999px; background:var(--soft2); color:var(--muted); }
+  .state.ok { background:#dcfce7; color:var(--ok); } .state.err { background:#ffe4ec; color:var(--err); }
+  .conn-row .btn { margin-left:auto; }
+  .board-row { padding:10px; margin-top:10px; border-radius:14px; background:var(--soft3); border:1.5px solid var(--line); }
   .board-row .row { flex-wrap:nowrap; }
   .board-row .b-url { flex:1; }
   .board-row .b-name { margin-top:8px; }
-  .board-row .b-info { margin-top:6px; }
+  .b-info { margin-top:6px; }
   .b-info.err { color:var(--err); }
-  .targets input { accent-color:#fff; }
-
-  /* 연결 상태 */
-  .conn { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 14px; margin-top:10px; border-radius:16px; background:var(--field); }
-  .conn > span:first-child { white-space:nowrap; flex-shrink:0; font-weight:700; }  /* "네이버 카페" 는 항상 한 줄 */
-  .conn > .row { margin-left:auto; justify-content:flex-end; }
-  .conn .state { font-size:14px; padding:2px 10px; border-radius:999px; background:var(--line); color:var(--muted); }
-  .conn .state.ok { background:#dcfce7; color:var(--ok); } .conn .state.err { background:#ffe4ec; color:var(--err); }
-  .conn .state.ok::before { content:"✓ "; } .conn .state.err::before { content:"! "; }
-
-  .status { margin-top:14px; min-height:1.5em; }
+  .status { min-height:1.4em; font-size:13px; }
   .status.ok { color:var(--ok); } .status.err { color:var(--err); }
-  .result { margin:8px 0; padding:10px 14px; border-radius:16px; background:var(--field); }
-  .result.ok { color:var(--ok); background:#ecfdf3; } .result.err { color:var(--err); background:#fff1f5; }
-  .result a { color:inherit; }
-  .result a.button { color:#fff; margin-top:8px; }
+  .history li { list-style:none; padding:10px 0; border-top:1.5px dashed var(--line); }
+  .history li:first-child { border-top:0; }
+  .history ul { padding:0; margin:6px 0 0; }
+  .history .when { font-size:12px; color:var(--muted); }
+  .history .msg { margin:2px 0 4px; white-space:pre-wrap; word-break:break-word; }
+  .tag { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:999px; margin:2px 4px 0 0; background:var(--soft); color:var(--ink); }
+  .tag.ok { background:#ecfdf3; color:var(--ok); } .tag.err { background:#fff1f5; color:var(--err); }
+  .tag a { color:inherit; }
 
-  ul { list-style:none; padding:0; margin:10px 0 0; }
-  li { border-top:2px dashed var(--line); padding:10px 0; display:flex; gap:8px; justify-content:space-between; align-items:flex-start; }
-  li:first-child { border-top:0; }
-  li .when { color:var(--muted); font-size:14px; }
-  li .msg { white-space:pre-wrap; word-break:break-word; }
-  .hidden { display:none !important; }
+  /* 색상 테마 고르기 */
+  .themes { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; margin-top:10px; }
+  .theme { border:2px solid var(--line); border-radius:14px; padding:8px; cursor:pointer; background:var(--card); text-align:left; }
+  .theme.on { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .swatch { height:54px; border-radius:10px; display:flex; overflow:hidden; margin-bottom:6px; }
+  .swatch span { flex:1; }
+  .theme b { font-size:12.5px; }
 
-  /* 넓은 창(휴대폰 2대를 나란히 놓은 크기)에서는 두 칸으로: 왼쪽 연결·설정, 오른쪽 글쓰기 */
-  @media (min-width:760px) {
-    main { max-width:880px; display:grid; grid-template-columns:1fr 1.2fr; column-gap:18px; align-items:start; grid-auto-flow:row dense; }
-    main > * { grid-column:1; }
-    .hero { grid-column:1 / -1; }
-    #postForm { grid-column:2; grid-row:2 / span 20; }
-  }
+  /* 비밀번호·도움말 창 */
+  .overlay { position:fixed; inset:0; z-index:20; background:rgba(20,16,40,.45); display:grid; place-items:center; padding:16px; }
+  .overlay .card { width:min(440px, 100%); max-height:90vh; overflow:auto; }
+  .overlay ol { padding-left:20px; margin:8px 0; }
+  .overlay li { margin:6px 0; }
 
-  /* 게시 성공 축하 */
-  .confetti { position:fixed; top:-20px; font-size:24px; pointer-events:none; animation:fall 1.6s ease-in forwards; z-index:10; }
+  .confetti { position:fixed; top:-20px; font-size:24px; pointer-events:none; animation:fall 1.6s ease-in forwards; z-index:30; }
   @keyframes fall { to { transform:translateY(105vh) rotate(540deg); opacity:.2; } }
+
+  /* 좁은 화면(휴대폰·아이패드 세로): 메뉴는 아래, 미리보기는 숨김 */
+  @media (max-width:760px) {
+    .body { flex-direction:column-reverse; }
+    .side { width:100%; flex-direction:row; justify-content:space-around; padding:6px; }
+    .side .grow, .mini-conn { display:none; }
+    .nav { width:auto; flex:1; padding:6px 0; }
+    .preview { display:none; }
+    .compose, .stack { padding:14px; }
+    .tool .t, .count { display:none; }
+    .emoji-pop { left:8px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header class="hero">
-    <img src="/icon.png?v=1.4" alt="재잘이">
-    <div>
-      <h1>재잘이</h1>
-      <p class="sub">까마귀 재잘이가 타닥타닥 올려드려요 ✍️</p>
-    </div>
+<div class="window">
+  <header class="titlebar">
+    <img src="/icon.png?v=1.5" alt="">
+    <span class="brand">재잘이</span>
+    <span class="badge">빌드 <span id="build">-</span></span>
+    <span class="spacer"></span>
+    <button class="tb-btn" id="helpBtn" type="button" title="도움말">❔</button>
   </header>
 
-  <section class="card hidden" id="pwCard">
-    <label for="pw">앱 비밀번호</label>
-    <div class="row">
-      <input type="password" id="pw" style="flex:1">
-      <button id="pwBtn" type="button">확인</button>
-    </div>
-  </section>
+  <div class="body">
+    <nav class="side">
+      <button class="nav on" data-page="write" type="button"><span class="ic">✏️</span>글쓰기</button>
+      <button class="nav" data-page="boards" type="button"><span class="ic">📋</span>게시판</button>
+      <button class="nav" data-page="history" type="button"><span class="ic">🕘</span>올린 글</button>
+      <button class="nav" data-page="settings" type="button"><span class="ic">⚙️</span>설정</button>
+      <div class="grow"></div>
+      <div class="mini-conn hidden" id="miniNaver"><b><span class="dot" id="naverDot"></span>네이버 카페</b><span id="naverMini">확인 중</span></div>
+      <div class="mini-conn hidden" id="miniFb"><b><span class="dot" id="fbDot"></span>페이스북</b><span id="fbMini">확인 중</span></div>
+      <div class="mini-conn"><b><span class="dot manual"></span>페이스북</b>내 계정 붙여넣기</div>
+    </nav>
 
-  <section class="card">
-    <strong>🔌 연결 상태</strong>
-    <div class="conn hidden" id="fbConn"><span>페이스북 페이지</span><span class="state" id="fbState">확인 중…</span></div>
-    <div class="conn hidden" id="naverConn">
-      <span>네이버 카페</span>
-      <span class="row"><span class="state" id="naverState">확인 중…</span><a class="button" id="naverLogin" href="#">네이버 로그인</a></span>
-    </div>
-    <div class="hint" id="noneConn">확인 중…</div>
-    <details style="margin-top:8px">
-      <summary class="hint">처음 설정할 때 필요한 주소</summary>
-      <div class="hint">네이버 개발자센터 · 서비스 URL: <code id="serviceUrl"></code></div>
-      <div class="hint">네이버 개발자센터 · Callback URL: <code id="callbackUrl"></code></div>
-    </details>
-  </section>
+    <main class="pages">
+      <!-- ✏️ 글쓰기 -->
+      <section class="page" id="page-write">
+        <form class="compose" id="postForm">
+          <div class="head"><h2>무엇을 재잘거려 볼까요?</h2><span class="muted">까마귀 재잘이가 타닥타닥 올려드려요 ✍️</span></div>
+          <div class="chips" id="targets">
+            <label class="chip hidden" id="fbTarget"><input type="checkbox" name="target" value="facebook" checked>📘 페이스북 페이지</label>
+            <span id="naverTargets" style="display:contents"></span>
+            <label class="chip fb" id="fbMeTarget"><input type="checkbox" name="target" value="fbme">👤 페이스북 내 계정</label>
+            <button class="chip add" type="button" data-go="boards">＋ 게시판</button>
+          </div>
+          <div class="hint hidden" id="dupHint">💡 같은 글을 한 카페의 여러 게시판에 올리면 카페 규칙에 따라 "도배"로 볼 수 있어요.</div>
 
-  <details class="card hidden" id="settingsCard">
-    <summary><strong>⚙️ 네이버 카페 설정</strong></summary>
-    <div class="hint" style="margin-top:8px">네이버 개발자센터에 등록할 때 아래 두 주소를 그대로 넣으세요.</div>
-    <div class="hint">서비스 URL: <code id="serviceUrl2"></code></div>
-    <div class="hint">Callback URL: <code id="callbackUrl2"></code></div>
-    <label for="sClientId">Client ID</label>
-    <input type="text" id="sClientId" autocomplete="off">
-    <label for="sClientSecret">Client Secret</label>
-    <input type="password" id="sClientSecret" autocomplete="off">
-    <label>📋 글 올릴 게시판</label>
-    <div class="hint" style="margin-top:0">카페에서 게시판을 열고 주소창의 주소를 붙여넣으세요. 하나 넣으면 아래에 새 칸이 생겨요.</div>
-    <div id="boardRows"></div>
-    <div class="row" style="margin-top:12px"><button type="button" id="sSave">저장</button></div>
-    <div class="status" id="sStatus"></div>
-  </details>
+          <div class="card editor">
+            <input class="title" id="title" placeholder="제목 (카페용 · 비워두면 글의 첫 줄이 제목이 돼요)" autocomplete="off">
+            <textarea id="message" placeholder="오늘은 어떤 이야기를 올려볼까요? 😊"></textarea>
+            <div class="extra">
+              <input class="input hidden" type="url" id="link" placeholder="🔗 함께 올릴 링크 (https://...)">
+              <div class="photos" id="photos"></div>
+              <div class="row hidden" id="fbOnly">
+                <label class="row" style="gap:6px"><input type="checkbox" id="scheduleOn"> ⏰ 예약 게시 (페이스북 페이지만)</label>
+                <input type="datetime-local" class="input hidden" id="scheduleAt" style="width:auto">
+              </div>
+            </div>
+            <div class="toolbar">
+              <label class="tool" for="image" title="사진 추가 (최대 10장)">📷<span class="t"> 사진</span></label>
+              <button class="tool" type="button" id="linkBtn" title="링크">🔗<span class="t"> 링크</span></button>
+              <button class="tool" type="button" id="emojiBtn" title="이모지">😊<span class="t"> 이모지</span></button>
+              <div class="emoji-pop hidden" id="emojiPop"></div>
+              <span class="spacer"></span>
+              <span class="count" id="count">0자</span>
+              <button class="send" type="submit" id="submitBtn">🐦‍⬛ 까악! 올리기</button>
+            </div>
+          </div>
+          <input type="file" id="image" accept="image/*" multiple class="hidden">
+        </form>
 
-  <form class="card" id="postForm">
-    <label>📮 어디에 올릴까요?</label>
-    <div class="targets" id="targets">
-      <label class="hidden" id="fbTarget"><input type="checkbox" name="target" value="facebook" checked> 페이스북 페이지</label>
-      <span id="naverTargets" class="targets"></span>
-      <label id="fbMeTarget"><input type="checkbox" name="target" value="fbme"> 페이스북 내 계정 (복사해서 붙여넣기)</label>
-    </div>
-    <div class="hint hidden" id="dupHint">💡 같은 글을 한 카페의 여러 게시판에 올리면 카페 규칙에 따라 "도배"로 볼 수 있어요.</div>
+        <aside class="preview">
+          <h3>미리보기 <span class="hint" style="font-weight:400">이렇게 올라가요</span></h3>
+          <div class="tabs"><button type="button" class="on" data-pv="cafe">☕ 카페</button><button type="button" data-pv="fb">👤 페이스북</button></div>
+          <div class="card post" id="post">
+            <div class="who"><img src="/icon.png?v=1.5" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
+            <h4 id="pvTitle"></h4>
+            <p id="pvText"></p>
+            <div class="pimg hidden" id="pvImg"><img alt=""><span></span></div>
+            <div class="plink hidden" id="pvLink"></div>
+          </div>
+          <div class="results" id="status"></div>
+          <div class="bubble"><img src="/icon.png?v=1.5" alt=""><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
+        </aside>
+      </section>
 
-    <div id="titleBox" class="hidden">
-      <label for="title">🏷️ 카페 글 제목</label>
-      <input type="text" id="title" placeholder="비워두면 글의 첫 줄이 제목이 됩니다">
-    </div>
+      <!-- 📋 게시판 -->
+      <section class="page hidden" id="page-boards">
+        <div class="stack">
+          <h2>게시판</h2>
+          <div class="card">
+            <h3>🔌 연결 상태</h3>
+            <div class="conn-row hidden" id="naverConn">
+              <span class="name">☕ 네이버 카페</span><span class="state" id="naverState">확인 중…</span>
+              <a class="btn small dark" id="naverLogin" href="#">네이버 로그인</a>
+            </div>
+            <div class="conn-row hidden" id="fbConn"><span class="name">📘 페이스북 페이지</span><span class="state" id="fbState">확인 중…</span></div>
+            <div class="hint" id="noneConn" style="margin-top:8px">확인 중…</div>
+          </div>
+          <div class="card">
+            <h3>📋 글 올릴 게시판</h3>
+            <div class="hint" style="margin-top:4px">카페에서 게시판을 열고 주소창의 주소를 붙여넣으세요. 하나 넣으면 아래에 새 칸이 생기고, 게시판 이름은 자동으로 찾아요.</div>
+            <div id="boardRows"></div>
+            <div class="row" style="margin-top:12px"><button class="btn" type="button" data-save>저장</button><span class="status" data-save-status></span></div>
+          </div>
+        </div>
+      </section>
 
-    <label for="message">✏️ 올릴 글</label>
-    <textarea id="message" placeholder="오늘은 어떤 이야기를 올려볼까요? 😊"></textarea>
-    <div class="hint"><span id="count">0</span>자</div>
+      <!-- 🕘 올린 글 -->
+      <section class="page hidden" id="page-history">
+        <div class="stack">
+          <div class="row" style="justify-content:space-between"><h2>올린 글</h2><button class="btn small ghost" type="button" id="clearHistory">기록 지우기</button></div>
+          <div class="card history"><ul id="historyList"></ul></div>
+          <div class="card history hidden" id="scheduledCard">
+            <div class="row" style="justify-content:space-between"><h3>⏰ 페이스북 페이지 예약 게시물</h3><button class="btn small ghost" id="refreshBtn" type="button">새로고침</button></div>
+            <ul id="scheduledList"></ul>
+          </div>
+        </div>
+      </section>
 
-    <label for="link">🔗 링크 (선택)</label>
-    <input type="url" id="link" placeholder="https://">
+      <!-- ⚙️ 설정 -->
+      <section class="page hidden" id="page-settings">
+        <div class="stack">
+          <h2>설정</h2>
+          <div class="card">
+            <h3>🎨 색상 테마</h3>
+            <div class="themes" id="themes"></div>
+          </div>
+          <div class="card" id="settingsCard">
+            <h3>🔑 네이버 개발자센터 열쇠</h3>
+            <div class="hint" style="margin-top:4px">네이버 개발자센터에 등록할 때 아래 두 주소를 그대로 넣으세요.</div>
+            <div class="hint">서비스 URL: <code id="serviceUrl"></code></div>
+            <div class="hint">Callback URL: <code id="callbackUrl"></code></div>
+            <label class="field" for="sClientId">Client ID</label>
+            <input class="input" type="text" id="sClientId" autocomplete="off">
+            <label class="field" for="sClientSecret">Client Secret</label>
+            <input class="input" type="password" id="sClientSecret" autocomplete="off">
+            <div class="row" style="margin-top:12px"><button class="btn" type="button" data-save>저장</button><span class="status" data-save-status></span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
 
-    <label>📷 사진 (선택 · 최대 10장)</label>
-    <div class="photos" id="photos">
-      <label class="add-photo" for="image" title="사진 추가">＋<span>사진 추가</span></label>
-    </div>
-    <input type="file" id="image" accept="image/*" multiple class="hidden">
-    <div class="hint" id="photoHint">네이버 카페에는 사진이 글과 함께 올라가요. 페이스북 내 계정은 [사진 복사] 버튼으로 붙여넣어요.</div>
+<div class="overlay hidden" id="pwCard">
+  <div class="card">
+    <h3>🔒 앱 비밀번호</h3>
+    <div class="row" style="margin-top:10px; flex-wrap:nowrap"><input class="input" type="password" id="pw"><button class="btn" id="pwBtn" type="button">확인</button></div>
+  </div>
+</div>
 
-    <div id="fbOnly" class="hidden">
-      <label class="row" style="font-family:inherit; font-size:16px"><input type="checkbox" id="scheduleOn"> 예약 게시 (페이스북 페이지만)</label>
-      <input type="datetime-local" id="scheduleAt" class="hidden">
-      <div class="hint hidden" id="scheduleHint">지금으로부터 최소 10분 이후로 설정하세요.</div>
-    </div>
+<div class="overlay hidden" id="helpCard">
+  <div class="card">
+    <h3>🐦‍⬛ 재잘이 쓰는 법</h3>
+    <ol>
+      <li><b>⚙️ 설정</b>에서 네이버 개발자센터의 Client ID·Secret 을 넣고 저장해요. (처음 한 번)</li>
+      <li><b>📋 게시판</b>에서 [네이버 로그인]을 누르고, 글 올릴 게시판 주소를 넣어요.</li>
+      <li><b>✏️ 글쓰기</b>에서 올릴 곳을 고르고 글·사진·링크를 넣은 뒤 <b>까악! 올리기</b>!</li>
+      <li>페이스북 내 계정은 [복사하고 페이스북 열기] → 페이스북에서 Ctrl+V 로 붙여넣어요.</li>
+    </ol>
+    <div class="hint">이 창(검은 창 포함)을 닫으면 재잘이도 꺼져요.</div>
+    <div class="row" style="margin-top:12px; justify-content:flex-end"><button class="btn" type="button" id="helpClose">알겠어요</button></div>
+  </div>
+</div>
 
-    <div class="row" style="margin-top:16px">
-      <button type="submit" id="submitBtn">🚀 게시하기</button>
-    </div>
-    <div class="status" id="status"></div>
-  </form>
-
-  <section class="card hidden" id="scheduledCard">
-    <div class="row" style="justify-content:space-between">
-      <strong>⏰ 페이스북 예약 게시물</strong>
-      <button class="secondary" id="refreshBtn" type="button">새로고침</button>
-    </div>
-    <ul id="scheduledList"><li class="when">불러오는 중…</li></ul>
-  </section>
-  <footer class="hint" style="grid-column:1 / -1; text-align:center; margin-top:4px">🐦‍⬛ 재잘이 · 빌드 <span id="build">-</span></footer>
-</main>
 <script>
 const $ = (id) => document.getElementById(id);
 const NAMES = { facebook: '페이스북 페이지', fbme: '페이스북 내 계정' };
 const MAX_PHOTOS = 10;
+const THEMES = [
+  { id: 'black-gold', name: '까마귀 블랙 & 골드', colors: ['#1c1b22', '#e0a91f', '#ffd166', '#f7f6f2'] },
+  { id: 'purple', name: '보라·남색', colors: ['#2a2350', '#7c5cf0', '#ff8fc2', '#f6f3ff'] },
+  { id: 'mint', name: '민트 숲', colors: ['#0f3b3a', '#0d9488', '#6ee7b7', '#f1fbf8'] },
+  { id: 'coral', name: '코랄 크림', colors: ['#4a2c2a', '#ff7a59', '#ffc27a', '#fff8f3'] },
+  { id: 'sky', name: '하늘 블루', colors: ['#13294b', '#3b82f6', '#67e8f9', '#f3f8ff'] },
+];
+const EMOJIS = ['😊', '😂', '🥰', '😍', '👍', '👏', '🙏', '🎉', '✨', '💜', '🌸', '☕', '📷', '🔥', '🙌', '🐦‍⬛'];
 let password = '';
 try { password = sessionStorage.getItem('appPassword') || ''; } catch {}
 let photos = []; // { name, type, base64, url }
+let pvMode = 'cafe';
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -266,16 +416,35 @@ async function api(path, options = {}) {
   return data;
 }
 
-function setState(el, text, kind) {
-  el.textContent = text;
-  el.className = 'state ' + (kind || '');
+// ---- 화면 바꾸기 (왼쪽 메뉴) ----
+function go(page) {
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('hidden', p.id !== `page-${page}`));
+  document.querySelectorAll('.nav').forEach((n) => n.classList.toggle('on', n.dataset.page === page));
+  if (page === 'history') renderHistory();
 }
+document.querySelectorAll('[data-page]').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
 
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
+// ---- 색상 테마 ----
+function setTheme(id) {
+  document.documentElement.dataset.theme = id;
+  try { localStorage.setItem('jaejali-theme', id); } catch {}
+  document.querySelectorAll('.theme').forEach((t) => t.classList.toggle('on', t.dataset.id === id));
 }
+for (const t of THEMES) {
+  const card = el('button', { type: 'button', className: 'theme' }, el('div', { className: 'swatch' }, ...t.colors.map((c) => { const s = el('span'); s.style.background = c; return s; })), el('b', { textContent: t.name }));
+  card.dataset.id = t.id;
+  card.onclick = () => setTheme(t.id);
+  $('themes').append(card);
+}
+setTheme(document.documentElement.dataset.theme || 'black-gold');
+
+// ---- 상태 ----
+function setState(node, text, kind) {
+  node.textContent = text;
+  node.className = 'state ' + (kind || '');
+}
+function setDot(dot, kind) { dot.className = 'dot ' + (kind || ''); }
 
 function selectedTargets() {
   return [...document.querySelectorAll('input[name=target]:checked')]
@@ -289,28 +458,27 @@ function targetLabel(t) {
 
 function updateForm() {
   const targets = selectedTargets();
-  const naverCount = targets.filter((t) => t.startsWith('naver:')).length;
-  $('titleBox').classList.toggle('hidden', !naverCount);
-  $('dupHint').classList.toggle('hidden', naverCount < 2);
+  const naverTargets = targets.filter((t) => t.startsWith('naver:'));
+  $('dupHint').classList.toggle('hidden', naverTargets.length < 2);
   $('fbOnly').classList.toggle('hidden', !targets.includes('facebook'));
   const scheduling = targets.includes('facebook') && $('scheduleOn').checked;
   $('scheduleAt').classList.toggle('hidden', !scheduling);
-  $('scheduleHint').classList.toggle('hidden', !scheduling);
-  $('submitBtn').textContent = scheduling ? '⏰ 예약하기' : '🚀 게시하기';
+  $('submitBtn').textContent = scheduling ? '⏰ 예약하기' : '🐦‍⬛ 까악! 올리기';
+  updatePreview();
 }
 
-// 등록한 게시판마다 "어디에 올릴까요?" 알약 버튼
+// 등록한 게시판마다 "올릴 곳" 알약 버튼
 function renderNaverTargets(boards) {
   const box = $('naverTargets');
   const checked = new Set(selectedTargets());
   const first = !box.dataset.ready;
   box.innerHTML = '';
-  for (const b of boards) {
-    const input = el('input', { type: 'checkbox', name: 'target', value: b.id, checked: first ? boards.indexOf(b) === 0 : checked.has(b.id) });
+  boards.forEach((b, i) => {
+    const input = el('input', { type: 'checkbox', name: 'target', value: b.id, checked: first ? i === 0 : checked.has(b.id) });
     input.dataset.name = `네이버 카페 · ${b.name}`;
     input.addEventListener('change', updateForm);
-    box.append(el('label', { className: 'naver-pill' }, input, ` ☕ ${b.name}`));
-  }
+    box.append(el('label', { className: 'chip' }, input, `☕ ${b.name}`));
+  });
   box.dataset.ready = '1';
 }
 
@@ -323,58 +491,45 @@ async function loadStatus() {
     return;
   }
   $('pwCard').classList.add('hidden');
-  $('noneConn').classList.toggle('hidden', Boolean(status.facebook || status.naver));
-  $('noneConn').textContent = '아직 연결된 곳이 없어요. 아래 [네이버 카페 설정]을 채워주세요.';
   $('build').textContent = status.build;
-  $('serviceUrl').textContent = $('serviceUrl2').textContent = status.setup.serviceUrl;
-  $('callbackUrl').textContent = $('callbackUrl2').textContent = status.setup.naverCallbackUrl;
-  loadSettingsForm(!status.naver || !status.naver.boards.length);
+  $('noneConn').classList.toggle('hidden', Boolean(status.facebook || status.naver));
+  $('noneConn').textContent = '아직 연결된 곳이 없어요. ⚙️ 설정에서 네이버 개발자센터 열쇠를 넣어주세요.';
+  $('serviceUrl').textContent = status.setup.serviceUrl;
+  $('callbackUrl').textContent = status.setup.naverCallbackUrl;
+  loadSettingsForm();
 
   if (status.facebook) {
     $('fbConn').classList.remove('hidden');
     $('fbTarget').classList.remove('hidden');
+    $('miniFb').classList.remove('hidden');
     $('scheduledCard').classList.remove('hidden');
-    if (status.facebook.connected) setState($('fbState'), `연결됨 (${status.facebook.name})`, 'ok');
-    else setState($('fbState'), `연결 실패: ${status.facebook.error}`, 'err');
+    const ok = status.facebook.connected;
+    setState($('fbState'), ok ? `연결됨 (${status.facebook.name})` : `연결 실패: ${status.facebook.error}`, ok ? 'ok' : 'err');
+    setDot($('fbDot'), ok ? 'ok' : 'err');
+    $('fbMini').textContent = ok ? '연결됨' : '연결 실패';
     loadScheduled();
   }
   if (status.naver) {
+    const ok = status.naver.connected;
     $('naverConn').classList.remove('hidden');
-    $('naverLogin').textContent = status.naver.connected ? '다시 로그인' : '네이버 로그인';
-    if (status.naver.connected) setState($('naverState'), '로그인됨', 'ok');
-    else setState($('naverState'), '로그인 필요', 'err');
+    $('miniNaver').classList.remove('hidden');
+    $('naverLogin').textContent = ok ? '다시 로그인' : '네이버 로그인';
+    setState($('naverState'), ok ? '로그인됨' : '로그인 필요', ok ? 'ok' : 'err');
     $('naverState').title = `게시판 ${status.naver.boards.length}개`;
+    setDot($('naverDot'), ok ? 'ok' : 'err');
+    $('naverMini').textContent = ok ? '로그인됨' : '로그인 필요';
     renderNaverTargets(status.naver.boards);
   }
+  // 처음 켰을 때, 설정이 덜 됐으면 해야 할 화면으로 안내
+  if (!loadStatus.done) {
+    if (!status.naver) go('settings');
+    else if (!status.naver.boards.length || !status.naver.connected) go('boards');
+  }
+  loadStatus.done = true;
   updateForm();
 }
 
-async function loadScheduled() {
-  const list = $('scheduledList');
-  try {
-    const { posts } = await api('/api/scheduled');
-    list.innerHTML = '';
-    if (!posts.length) { list.append(el('li', { className: 'when', textContent: '예약된 게시물이 없습니다.' })); return; }
-    for (const p of posts) {
-      const del = el('button', { className: 'secondary', type: 'button', textContent: '취소' });
-      del.onclick = async () => {
-        if (!confirm('이 예약 게시물을 취소(삭제)할까요?')) return;
-        try { await api('/api/posts/' + encodeURIComponent(p.id), { method: 'DELETE' }); loadScheduled(); }
-        catch (err) { alert(err.message); }
-      };
-      list.append(el('li', {},
-        el('div', {},
-          el('div', { className: 'when', textContent: new Date(p.scheduled_publish_time * 1000).toLocaleString('ko-KR') }),
-          el('div', { className: 'msg', textContent: p.message || '(사진/링크 게시물)' })),
-        del));
-    }
-  } catch (err) {
-    list.innerHTML = '';
-    list.append(el('li', { className: 'when', textContent: `불러오기 실패: ${err.message}` }));
-  }
-}
-
-// ---- 사진: 긴 변 2048px 로 줄여서 JPEG 로 (보내는 시간과 용량을 줄임) ----
+// ---- 사진: 긴 변 2048px 로 줄여서 JPEG 로 ----
 async function shrinkPhoto(file) {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
@@ -395,13 +550,15 @@ async function shrinkPhoto(file) {
 
 function renderPhotos() {
   const box = $('photos');
-  box.querySelectorAll('.thumb').forEach((n) => n.remove());
+  box.innerHTML = '';
   photos.forEach((p, i) => {
-    const remove = el('button', { type: 'button', className: 'remove', title: '빼기', textContent: '✕' });
+    const remove = el('button', { type: 'button', title: '빼기', textContent: '✕' });
     remove.onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderPhotos(); };
-    box.insertBefore(el('div', { className: 'thumb' }, el('img', { src: p.url, alt: p.name }), remove), box.querySelector('.add-photo'));
+    box.append(el('div', { className: 'thumb' }, el('img', { src: p.url, alt: p.name }), remove));
   });
-  box.querySelector('.add-photo').classList.toggle('hidden', photos.length >= MAX_PHOTOS);
+  if (photos.length && photos.length < MAX_PHOTOS) box.append(el('label', { className: 'add-photo', htmlFor: 'image', title: '사진 추가', textContent: '＋' }));
+  updateCount();
+  updatePreview();
 }
 
 $('image').addEventListener('change', async () => {
@@ -423,8 +580,74 @@ async function photoPng(p) {
   return new Promise((r) => canvas.toBlob(r, 'image/png'));
 }
 
+// ---- 도구 막대: 링크·이모지·글자 수 ----
+$('linkBtn').addEventListener('click', () => { $('link').classList.toggle('hidden'); if (!$('link').classList.contains('hidden')) $('link').focus(); });
+for (const e of EMOJIS) {
+  const b = el('button', { type: 'button', textContent: e });
+  b.onclick = () => {
+    const ta = $('message');
+    const at = ta.selectionStart ?? ta.value.length;
+    ta.value = ta.value.slice(0, at) + e + ta.value.slice(ta.selectionEnd ?? at);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = at + e.length;
+    $('emojiPop').classList.add('hidden');
+    updateCount(); updatePreview();
+  };
+  $('emojiPop').append(b);
+}
+$('emojiBtn').addEventListener('click', () => $('emojiPop').classList.toggle('hidden'));
+document.addEventListener('click', (e) => { if (!e.target.closest('#emojiPop, #emojiBtn')) $('emojiPop').classList.add('hidden'); });
+
+function updateCount() {
+  $('count').textContent = `${$('message').value.length}자${photos.length ? ` · 사진 ${photos.length}장` : ''}`;
+}
+
+// ---- 미리보기 ----
+function subjectOf(title, message) {
+  const s = title.trim() || message.trim().split(/\r?\n/)[0] || '';
+  return s.length > 60 ? s.slice(0, 57) + '...' : s;
+}
+function updatePreview() {
+  const title = $('title').value;
+  const message = $('message').value;
+  const link = $('link').value.trim();
+  const cafe = pvMode === 'cafe';
+  const board = selectedTargets().find((t) => t.startsWith('naver:'));
+  $('pvWhere').textContent = cafe ? `${board ? targetLabel(board).replace('네이버 카페 · ', '') : '게시판'} · 방금` : '페이스북 · 방금';
+  $('pvTitle').textContent = cafe ? subjectOf(title, message) || '제목' : '';
+  $('pvTitle').classList.toggle('hidden', !cafe);
+  $('pvText').textContent = message || (cafe ? '' : '글을 쓰면 여기에 보여요');
+  $('pvImg').classList.toggle('hidden', !photos.length);
+  if (photos.length) {
+    $('pvImg').querySelector('img').src = photos[0].url;
+    $('pvImg').querySelector('span').textContent = photos.length > 1 ? `+${photos.length - 1}` : '';
+    $('pvImg').querySelector('span').classList.toggle('hidden', photos.length < 2);
+  }
+  $('pvLink').classList.toggle('hidden', !link);
+  $('pvLink').textContent = `🔗 ${link}`;
+  const places = selectedTargets().map(targetLabel);
+  if (!$('status').children.length) {
+    $('crowSays').textContent = !message.trim() && !photos.length
+      ? '글을 쓰면 여기서 미리 보여드릴게요! 까악~'
+      : places.length ? `${places.length}곳에 올릴게요! 까악~` : '어디에 올릴지 골라주세요!';
+  }
+}
+document.querySelectorAll('[data-pv]').forEach((b) => b.addEventListener('click', () => {
+  pvMode = b.dataset.pv;
+  document.querySelectorAll('[data-pv]').forEach((x) => x.classList.toggle('on', x === b));
+  updatePreview();
+}));
+['title', 'message', 'link'].forEach((id) => $(id).addEventListener('input', () => {
+  $('status').innerHTML = '';
+  $('post').classList.remove('hidden');
+  updateCount(); updatePreview();
+}));
+$('scheduleOn').addEventListener('change', updateForm);
+document.querySelectorAll('input[name=target]').forEach((input) => input.addEventListener('change', updateForm));
+
+// ---- 결과 ----
 function celebrate() {
-  const emojis = ['🎉', '✨', '💜', '🪶', '⭐', '📝', '🐦‍⬛'];
+  const emojis = ['🎉', '✨', '💛', '🪶', '⭐', '📝', '🐦‍⬛'];
   for (let i = 0; i < 24; i++) {
     const c = el('div', { className: 'confetti', textContent: emojis[i % emojis.length] });
     c.style.left = Math.random() * 100 + 'vw';
@@ -436,55 +659,102 @@ function celebrate() {
 
 function fbMeResult(r) {
   // 페이스북은 개인 계정 자동 게시를 막아둬서, 글(과 사진)을 복사하고 페이스북을 열어주는 것까지만 함
-  const div = el('div', { className: 'result', textContent: `👉 ${NAMES.fbme}: 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 붙여넣고(Ctrl+V) 게시하세요.` });
-  const open = el('a', { className: 'button fb-button', href: 'https://www.facebook.com/', target: '_blank', rel: 'noopener', textContent: '📋 복사하고 페이스북 열기' });
+  const div = el('div', { className: 'result', textContent: '👉 페이스북 내 계정: 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 Ctrl+V 하세요.' });
+  const open = el('a', { className: 'btn small dark', href: 'https://www.facebook.com/', target: '_blank', rel: 'noopener', textContent: '📋 복사하고 페이스북 열기' });
   open.onclick = () => { navigator.clipboard?.writeText(r.text).catch(() => {}); };
-  const buttons = el('div', { className: 'row', style: 'margin-top:8px' }, open);
+  const buttons = el('div', { className: 'row' }, open);
   r.photos.forEach((p, i) => {
-    const b = el('button', { type: 'button', className: 'secondary', textContent: `📷 사진 ${i + 1} 복사` });
+    const b = el('button', { type: 'button', className: 'btn small ghost', textContent: `📷 사진 ${i + 1} 복사` });
     b.onclick = async () => {
       try {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': photoPng(p) })]);
-        b.textContent = `✅ 사진 ${i + 1} 복사됨 → Ctrl+V`;
+        b.textContent = `✅ 사진 ${i + 1} → Ctrl+V`;
       } catch {
         alert('사진을 복사하지 못했어요. 페이스북에서 [사진/동영상] 버튼으로 직접 넣어주세요.');
       }
     };
     buttons.append(b);
   });
-  if (r.photos.length) div.append(el('div', { className: 'hint', textContent: '사진은 글을 붙여넣은 다음, 한 장씩 [사진 복사] → 페이스북에서 Ctrl+V 하세요.' }));
   div.append(buttons);
   return div;
 }
 
 function showResults(results) {
   const box = $('status');
-  box.className = 'status';
   box.innerHTML = '';
+  $('post').classList.add('hidden');
+  let ok = 0, bad = 0;
   for (const [target, r] of Object.entries(results)) {
     const name = r.name || targetLabel(target);
     if (r.manual) { box.append(fbMeResult(r)); continue; }
     const div = el('div', { className: 'result ' + (r.ok ? 'ok' : 'err') });
     if (r.ok) {
+      ok++;
       div.textContent = `✅ ${name}: ${r.scheduled ? '예약 완료' : '게시 완료'} `;
       if (r.url) div.append(el('a', { href: r.url, target: '_blank', rel: 'noopener', textContent: '글 보기' }));
     } else {
+      bad++;
       div.textContent = `❌ ${name}: ${r.error}`;
     }
     box.append(div);
   }
+  $('crowSays').textContent = bad ? `${bad}곳은 못 올렸어요. 아래를 확인해 주세요!` : ok ? `${ok}곳에 다 올렸어요! 까악~ 🎉` : '페이스북에 붙여넣기만 하면 끝이에요!';
 }
 
-$('message').addEventListener('input', () => { $('count').textContent = $('message').value.length; });
-$('scheduleOn').addEventListener('change', updateForm);
-document.querySelectorAll('input[name=target]').forEach((input) => input.addEventListener('change', updateForm));
+// ---- 올린 글 기록 (이 컴퓨터의 브라우저에만 저장) ----
+function loadHistory() { try { return JSON.parse(localStorage.getItem('jaejali-history') || '[]'); } catch { return []; } }
+function saveHistory(list) { try { localStorage.setItem('jaejali-history', JSON.stringify(list.slice(0, 50))); } catch {} }
+function addHistory(entry) { saveHistory([entry, ...loadHistory()]); }
+function renderHistory() {
+  const list = $('historyList');
+  list.innerHTML = '';
+  const items = loadHistory();
+  if (!items.length) { list.append(el('li', { className: 'hint', textContent: '아직 올린 글이 없어요. 글을 올리면 여기에 기록돼요.' })); return; }
+  for (const h of items) {
+    const tags = h.results.map((r) => {
+      const t = el('span', { className: 'tag ' + (r.manual ? '' : r.ok ? 'ok' : 'err') }, `${r.ok || r.manual ? '' : '❌ '}${r.name}${r.manual ? ' (붙여넣기)' : ''} `);
+      if (r.url) t.append(el('a', { href: r.url, target: '_blank', rel: 'noopener', textContent: '보기' }));
+      return t;
+    });
+    list.append(el('li', {},
+      el('div', { className: 'when', textContent: new Date(h.time).toLocaleString('ko-KR') + (h.photos ? ` · 사진 ${h.photos}장` : '') }),
+      el('div', { className: 'msg', textContent: h.title ? `[${h.title}] ${h.message}` : h.message }),
+      el('div', {}, ...tags)));
+  }
+}
+$('clearHistory').addEventListener('click', () => { if (confirm('올린 글 기록을 지울까요? (카페·페이스북에 올라간 글은 그대로예요)')) { saveHistory([]); renderHistory(); } });
+
+async function loadScheduled() {
+  const list = $('scheduledList');
+  try {
+    const { posts } = await api('/api/scheduled');
+    list.innerHTML = '';
+    if (!posts.length) { list.append(el('li', { className: 'hint', textContent: '예약된 게시물이 없습니다.' })); return; }
+    for (const p of posts) {
+      const del = el('button', { className: 'btn small ghost', type: 'button', textContent: '취소' });
+      del.onclick = async () => {
+        if (!confirm('이 예약 게시물을 취소(삭제)할까요?')) return;
+        try { await api('/api/posts/' + encodeURIComponent(p.id), { method: 'DELETE' }); loadScheduled(); }
+        catch (err) { alert(err.message); }
+      };
+      list.append(el('li', { className: 'row', style: 'justify-content:space-between' },
+        el('div', {},
+          el('div', { className: 'when', textContent: new Date(p.scheduled_publish_time * 1000).toLocaleString('ko-KR') }),
+          el('div', { className: 'msg', textContent: p.message || '(사진/링크 게시물)' })),
+        del));
+    }
+  } catch (err) {
+    list.innerHTML = '';
+    list.append(el('li', { className: 'hint', textContent: `불러오기 실패: ${err.message}` }));
+  }
+}
 $('refreshBtn').addEventListener('click', loadScheduled);
 
-// ---- 네이버 카페 설정: 게시판 칸은 하나씩 늘어남 ----
+// ---- 게시판 칸: 하나씩 늘어남 ----
 function boardRow(board = {}) {
-  const url = el('input', { type: 'text', className: 'b-url', placeholder: '게시판 주소 붙여넣기 (https://cafe.naver.com/...)', autocomplete: 'off' });
-  const name = el('input', { type: 'text', className: 'b-name', placeholder: '게시판 이름 (자동으로 찾아요)', autocomplete: 'off' });
-  const remove = el('button', { type: 'button', className: 'secondary', title: '이 게시판 빼기', textContent: '✕' });
+  const url = el('input', { type: 'text', className: 'input b-url', placeholder: '게시판 주소 붙여넣기 (https://cafe.naver.com/...)', autocomplete: 'off' });
+  const name = el('input', { type: 'text', className: 'input b-name', placeholder: '게시판 이름 (자동으로 찾아요)', autocomplete: 'off' });
+  const remove = el('button', { type: 'button', className: 'btn small ghost', title: '이 게시판 빼기', textContent: '✕' });
   const info = el('div', { className: 'hint b-info' });
   const row = el('div', { className: 'board-row' }, el('div', { className: 'row' }, url, remove), name, info);
   if (board.clubId) {
@@ -526,12 +796,10 @@ function ensureEmptyRow() {
   if (!rows.length || rows.at(-1).querySelector('.b-url').value.trim()) $('boardRows').append(boardRow());
 }
 
-async function loadSettingsForm(openIt) {
+async function loadSettingsForm() {
   try {
     const s = await api('/api/settings');
-    if (!s.canSave) return;
-    $('settingsCard').classList.remove('hidden');
-    if (openIt) $('settingsCard').open = true;
+    if (!s.canSave) { $('settingsCard').classList.add('hidden'); return; }
     $('boardRows').innerHTML = '';
     if (s.naver) {
       $('sClientId').value = s.naver.clientId;
@@ -542,27 +810,28 @@ async function loadSettingsForm(openIt) {
   } catch {}
 }
 
-$('sSave').addEventListener('click', async () => {
-  const st = $('sStatus');
-  st.className = 'status';
-  st.textContent = '저장 중…';
+// 설정 화면과 게시판 화면의 [저장]은 같은 저장 (열쇠 + 게시판 목록)
+async function saveAll(statusEl) {
+  statusEl.className = 'status';
+  statusEl.textContent = '저장 중…';
   const boards = [...$('boardRows').querySelectorAll('.board-row')]
     .map((row) => ({ url: row.querySelector('.b-url').value.trim(), name: row.querySelector('.b-name').value.trim() }))
     .filter((b) => b.url);
   try {
     await api('/api/settings', {
       method: 'POST',
-      body: JSON.stringify({ clientId: $('sClientId').value, clientSecret: $('sClientSecret').value, boards }),
+      body: JSON.stringify({ clientId: $('sClientId').value, clientSecret: $('sClientSecret').value, boards: boards.length ? boards : undefined }),
     });
-    st.className = 'status ok';
-    st.textContent = `저장했어요! (게시판 ${boards.length}개) 로그인이 필요하면 위의 [네이버 로그인]을 눌러주세요.`;
+    statusEl.className = 'status ok';
+    statusEl.textContent = boards.length ? `저장했어요! (게시판 ${boards.length}개)` : '저장했어요! 이제 📋 게시판에서 로그인하고 게시판을 넣어주세요.';
     $('sClientSecret').value = '';
     loadStatus();
   } catch (err) {
-    st.className = 'status err';
-    st.textContent = err.message;
+    statusEl.className = 'status err';
+    statusEl.textContent = err.message;
   }
-});
+}
+document.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => saveAll(b.parentElement.querySelector('[data-save-status]'))));
 
 $('naverLogin').addEventListener('click', async (e) => {
   e.preventDefault();
@@ -579,26 +848,32 @@ $('pwBtn').addEventListener('click', () => {
   try { sessionStorage.setItem('appPassword', password); } catch {}
   loadStatus();
 });
+$('helpBtn').addEventListener('click', () => $('helpCard').classList.remove('hidden'));
+$('helpClose').addEventListener('click', () => $('helpCard').classList.add('hidden'));
 
+// ---- 올리기 ----
 function fail(text) {
-  $('status').className = 'status err';
-  $('status').textContent = text;
+  $('status').innerHTML = '';
+  $('post').classList.remove('hidden');
+  $('status').append(el('div', { className: 'result err', textContent: text }));
+  $('crowSays').textContent = '앗, 확인해 주세요!';
 }
 
 $('postForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const targets = selectedTargets();
+  const title = $('title').value;
   const message = $('message').value;
   const link = $('link').value.trim();
-  if (!targets.length) return fail('올릴 곳을 선택하세요.');
-  if (!message.trim() && !link && !photos.length) return fail('올릴 내용을 입력하세요.');
+  if (!targets.length) return fail('올릴 곳을 골라주세요.');
+  if (!message.trim() && !link && !photos.length) return fail('올릴 내용을 입력해 주세요.');
 
-  const body = { targets: targets.filter((t) => t !== 'fbme'), title: $('title').value, message, link };
+  const body = { targets: targets.filter((t) => t !== 'fbme'), title, message, link };
   const fbMe = targets.includes('fbme')
-    ? { ok: true, manual: true, text: [message, link].filter(Boolean).join('\n\n'), photos: [...photos] }
+    ? { ok: true, manual: true, name: NAMES.fbme, text: [message, link].filter(Boolean).join('\n\n'), photos: [...photos] }
     : null;
   if (targets.includes('facebook') && $('scheduleOn').checked) {
-    if (!$('scheduleAt').value) return fail('예약 시각을 선택하세요.');
+    if (!$('scheduleAt').value) return fail('예약 시각을 골라주세요.');
     body.scheduleAt = new Date($('scheduleAt').value).toISOString();
     if (body.targets.some((t) => t.startsWith('naver:')) && !confirm('네이버 카페는 예약이 안 돼서 카페에는 올라가지 않아요. 페이스북 페이지만 예약할까요?')) return;
     body.targets = ['facebook'];
@@ -607,8 +882,8 @@ $('postForm').addEventListener('submit', async (e) => {
   }
 
   $('submitBtn').disabled = true;
-  $('status').className = 'status';
-  $('status').textContent = photos.length ? `사진 ${photos.length}장과 함께 올리는 중…` : '올리는 중…';
+  $('status').innerHTML = '';
+  $('crowSays').textContent = photos.length ? `사진 ${photos.length}장과 함께 타닥타닥 올리는 중…` : '타닥타닥 올리는 중…';
   try {
     if (photos.length) body.images = photos.map(({ name, type, base64 }) => ({ name, type, base64 }));
     const { results } = body.targets.length
@@ -616,17 +891,19 @@ $('postForm').addEventListener('submit', async (e) => {
       : { results: {} };
     if (fbMe) results.fbme = fbMe;
     showResults(results);
+    addHistory({
+      time: Date.now(), title: subjectOf(title, message), message: message.slice(0, 200), photos: photos.length,
+      results: Object.entries(results).map(([t, r]) => ({ name: r.name || targetLabel(t), ok: r.ok, manual: r.manual, url: r.url })),
+    });
     if (Object.values(results).some((r) => r.ok && !r.manual)) celebrate();
     // 다 성공했으면 비우기 (페이스북 내 계정의 [사진 복사]를 위해 사진 미리보기 주소는 남겨둠)
     if (Object.values(results).every((r) => r.ok)) {
-      $('message').value = '';
       $('title').value = '';
+      $('message').value = '';
       $('link').value = '';
-      $('count').textContent = '0';
       if (!fbMe) photos.forEach((p) => URL.revokeObjectURL(p.url));
       photos = [];
       renderPhotos();
-      updateForm();
     }
     if (results.facebook?.scheduled) loadScheduled();
   } catch (err) {
@@ -640,10 +917,11 @@ const naverMsg = {
   ok: '네이버 로그인 완료!',
   failed: '네이버 로그인에 실패했어요. 다시 시도해주세요.',
   password: '로그인 시간이 지났어요. [네이버 로그인]을 다시 눌러주세요.',
-  'not-configured': '네이버 카페 설정이 없습니다. [네이버 카페 설정]을 확인해주세요.',
+  'not-configured': '네이버 카페 설정이 없습니다. ⚙️ 설정을 확인해주세요.',
 }[new URLSearchParams(location.search).get('naver')];
 if (naverMsg) { alert(naverMsg); history.replaceState(null, '', '/'); }
 
+renderPhotos();
 loadStatus();
 </script>
 </body>

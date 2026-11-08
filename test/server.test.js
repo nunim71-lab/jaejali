@@ -165,3 +165,39 @@ test('settings (with several boards) can be saved from the screen', async () => 
     });
   });
 });
+
+test('threads: connect from the screen, then post (photos are left out with a note)', async () => {
+  const log = [];
+  const clients = fakeClients(log);
+  let connected = false;
+  clients.threads = {
+    isConnected: async () => connected,
+    username: async () => (connected ? 'jaejal' : ''),
+    connect: async (token) => { if (token !== 'T') throw new Error('토큰을 확인하지 못했어요'); connected = true; return { username: 'jaejal' }; },
+    post: async (args) => { log.push(['threads', args]); return { id: 'P1', url: 'https://www.threads.net/@jaejal/post/1' }; },
+  };
+  await withServer({ clients }, async (base) => {
+    const status0 = await (await fetch(`${base}/api/status`)).json();
+    assert.deepEqual(status0.threads, { connected: false, username: '' });
+    const bad = await fetch(`${base}/api/threads/connect`, { method: 'POST', body: JSON.stringify({ token: 'X' }) });
+    assert.equal(bad.status, 400);
+    const ok = await (await fetch(`${base}/api/threads/connect`, { method: 'POST', body: JSON.stringify({ token: 'T' }) })).json();
+    assert.deepEqual(ok, { username: 'jaejal' });
+
+    const images = [{ name: 'a.jpg', type: 'image/jpeg', base64: 'AA==' }];
+    const { results } = await (await post(base, { targets: ['threads', 'naver:11:1'], message: 'hi', link: 'https://x.y', images })).json();
+    assert.equal(results.threads.ok, true);
+    assert.equal(results.threads.name, '쓰레드');
+    assert.match(results.threads.note, /사진은 빼고/);
+    assert.deepEqual(log.find(([t]) => t === 'threads')[1], { message: 'hi', link: 'https://x.y' });
+    assert.equal(results['naver:11:1'].ok, true);
+  });
+});
+
+test('the caw sound is served', async () => {
+  await withServer({ clients: { facebook: null, naver: null } }, async (base) => {
+    const res = await fetch(`${base}/caw.wav`);
+    assert.equal(res.headers.get('content-type'), 'audio/wav');
+    assert.equal((await res.arrayBuffer()).byteLength > 1000, true);
+  });
+});

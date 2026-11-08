@@ -5,10 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FacebookPageClient, loadFacebookConfig } from './facebook.js';
 import { NaverCafeClient, boardKey, boardLabel, loadNaverConfig } from './naver.js';
+import { ThreadsClient } from './threads.js';
 
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-export const TARGET_NAMES = { facebook: '페이스북 페이지', naver: '네이버 카페' };
+export const TARGET_NAMES = { facebook: '페이스북 페이지', naver: '네이버 카페', threads: '쓰레드' };
 
 // 올릴 곳 이름: 'facebook' 또는 게시판마다 'naver:카페번호:게시판번호'
 export function targetName(clients, target) {
@@ -18,8 +19,9 @@ export function targetName(clients, target) {
 
 const SETTINGS_FILE = path.join(ROOT, 'data', 'settings.json');
 const NAVER_TOKEN_FILE = path.join(ROOT, 'data', 'naver-token.json');
+const THREADS_TOKEN_FILE = path.join(ROOT, 'data', 'threads-token.json');
 // 화면에서 저장할 수 있는 설정 (나머지는 .env 또는 서버 환경변수로). 게시판 목록은 NAVER_BOARDS 에 저장
-export const SCREEN_SETTING_KEYS = ['NAVER_CLIENT_ID', 'NAVER_CLIENT_SECRET'];
+export const SCREEN_SETTING_KEYS = ['NAVER_CLIENT_ID', 'NAVER_CLIENT_SECRET', 'THREADS_APP_SECRET'];
 
 function readSettingsFile(file) {
   try {
@@ -40,6 +42,8 @@ function buildClients(env, publicUrl) {
   return {
     facebook: fbConfig ? new FacebookPageClient(fbConfig) : null,
     naver: naverConfig ? new NaverCafeClient({ ...naverConfig, tokenFile: NAVER_TOKEN_FILE }) : null,
+    // 쓰레드는 토큰을 화면에서 넣으므로 항상 만들어 두고, 연결 여부는 토큰 파일로 판단
+    threads: new ThreadsClient({ tokenFile: THREADS_TOKEN_FILE, appSecret: (env.THREADS_APP_SECRET || '').trim() }),
   };
 }
 
@@ -106,7 +110,12 @@ export async function publish(clients, { targets, title, message = '', link = ''
     chosen.map(async (target) => {
       const name = targetName(clients, target);
       try {
-        if (target === 'facebook') {
+        if (target === 'threads') {
+          if (!clients.threads) throw new Error('쓰레드 설정이 없습니다.');
+          if (scheduleAt) throw new Error('쓰레드는 예약 게시를 지원하지 않습니다.');
+          results[target] = await clients.threads.post({ message, link });
+          if (images.length) results[target].note = '사진은 빼고 글만 올렸어요 (쓰레드는 아직 사진을 못 올려요)';
+        } else if (target === 'facebook') {
           if (!clients.facebook) throw new Error('페이스북 페이지 설정이 없습니다. .env 파일을 확인하세요.');
           results[target] = images.length
             ? await clients.facebook.postPhoto({ message, image: images[0], scheduleAt })

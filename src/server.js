@@ -72,6 +72,11 @@ export function createServer({ clients: initialClients, password = '', publicUrl
     const url = new URL(req.url, 'http://localhost');
     const { facebook, naver } = clients;
     try {
+      if (req.method === 'GET' && url.pathname === '/caw.wav') {
+        res.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-cache' });
+        return res.end(await readFile(path.join(ROOT, 'public', 'caw.wav')));
+      }
+
       if (req.method === 'GET' && url.pathname === '/icon.png') {
         res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache' }); // 업데이트하면 바로가기 아이콘과 같은 새 그림이 보이게
         return res.end(await readFile(path.join(ROOT, 'public', 'icon.png')));
@@ -158,6 +163,19 @@ export function createServer({ clients: initialClients, password = '', publicUrl
         return sendJson(res, 200, { ok: true });
       }
 
+      // 쓰레드: 화면에서 붙여넣은 토큰으로 연결 (앱 시크릿은 선택, 넣으면 짧은 토큰을 60일짜리로 바꿈)
+      if (req.method === 'POST' && url.pathname === '/api/threads/connect') {
+        const { token, appSecret } = await readJson(req);
+        if (appSecret && saveSettings) clients = await saveSettings({ THREADS_APP_SECRET: appSecret });
+        if (!clients.threads) throw new RequestError('쓰레드를 쓸 수 없습니다.');
+        return sendJson(res, 200, await clients.threads.connect(token));
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/threads/disconnect') {
+        await clients.threads?.disconnect();
+        return sendJson(res, 200, { ok: true });
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/naver/ticket') {
         const ticket = randomBytes(16).toString('hex');
         loginTickets.set(ticket, Date.now() + TICKET_TTL_MS);
@@ -180,6 +198,9 @@ export function createServer({ clients: initialClients, password = '', publicUrl
           } catch (err) {
             status.facebook = { connected: false, error: err.message };
           }
+        }
+        if (clients.threads) {
+          status.threads = { connected: await clients.threads.isConnected(), username: await clients.threads.username() };
         }
         if (naver) {
           status.naver = {

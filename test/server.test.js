@@ -187,7 +187,7 @@ test('threads: connect from the screen, then post (photos are left out with a no
     const images = [{ name: 'a.jpg', type: 'image/jpeg', base64: 'AA==' }];
     const { results } = await (await post(base, { targets: ['threads', 'naver:11:1'], message: 'hi', link: 'https://x.y', images })).json();
     assert.equal(results.threads.ok, true);
-    assert.equal(results.threads.name, '쓰레드');
+    assert.equal(results.threads.name, '스레드');
     assert.match(results.threads.note, /사진은 빼고/);
     assert.deepEqual(log.find(([t]) => t === 'threads')[1], { message: 'hi', link: 'https://x.y' });
     assert.equal(results['naver:11:1'].ok, true);

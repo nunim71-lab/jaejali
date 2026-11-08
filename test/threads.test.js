@@ -84,7 +84,7 @@ test('publish is retried while the container is not ready', async () => {
 
 test('text over 500 characters and missing login are refused before posting', async () => {
   const { client, calls } = await makeClient(() => [{ id: '1' }]);
-  await assert.rejects(client.post({ message: '글' }), /쓰레드 연결이 필요/);
+  await assert.rejects(client.post({ message: '글' }), /스레드 연결이 필요/);
   await client.connect('T');
   const before = calls.length;
   await assert.rejects(client.post({ message: '가'.repeat(501) }), /500자까지/);

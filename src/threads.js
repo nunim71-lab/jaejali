@@ -1,6 +1,6 @@
-// 쓰레드(Threads) 글쓰기 API 클라이언트
+// 스레드(Threads) 글쓰기 API 클라이언트
 //
-// 메타 개발자 사이트에서 받은 쓰레드 액세스 토큰을 화면의 설정에 붙여넣으면 저장해 두고,
+// 메타 개발자 사이트에서 받은 스레드 액세스 토큰을 화면의 설정에 붙여넣으면 저장해 두고,
 // 긴 토큰(60일짜리)은 오래되기 전에 자동으로 갱신합니다. 사진은 공개 인터넷 주소로만 받아서
 // (이 앱은 내 컴퓨터 안에서만 돌아가므로) 지금은 글과 링크만 올립니다.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -8,7 +8,7 @@ import path from 'node:path';
 
 const API = 'https://graph.threads.net';
 const VERSION = 'v1.0';
-export const MAX_TEXT = 500;            // 쓰레드 글 최대 글자 수
+export const MAX_TEXT = 500;            // 스레드 글 최대 글자 수
 const DAY = 24 * 60 * 60 * 1000;
 const REFRESH_AFTER = 7 * DAY;          // 마지막 갱신 후 일주일 지나면 갱신 (최소 하루 지나야 갱신 가능)
 
@@ -42,11 +42,11 @@ export class ThreadsClient {
       res = await this.fetch(url, method === 'GET' ? {} : { method, body });
       data = await res.json();
     } catch (err) {
-      throw new ThreadsError(`쓰레드 서버에 연결할 수 없습니다: ${err.cause?.code || err.message}`, { status: 502 });
+      throw new ThreadsError(`스레드 서버에 연결할 수 없습니다: ${err.cause?.code || err.message}`, { status: 502 });
     }
     if (!res.ok || data?.error) {
       const e = data?.error || {};
-      throw new ThreadsError(e.message || `쓰레드 요청 실패 (HTTP ${res.status})`, { status: res.status >= 400 ? res.status : 400, code: e.code });
+      throw new ThreadsError(e.message || `스레드 요청 실패 (HTTP ${res.status})`, { status: res.status >= 400 ? res.status : 400, code: e.code });
     }
     return data;
   }
@@ -79,7 +79,7 @@ export class ThreadsClient {
   // 화면에서 붙여넣은 토큰을 확인하고 저장. 앱 시크릿이 있으면 짧은 토큰(1시간)을 긴 토큰(60일)으로 바꿔 둠
   async connect(rawToken) {
     let accessToken = String(rawToken || '').trim();
-    if (!accessToken) throw new ThreadsError('쓰레드 액세스 토큰을 붙여넣어 주세요.');
+    if (!accessToken) throw new ThreadsError('스레드 액세스 토큰을 붙여넣어 주세요.');
     let longLived = false;
     if (this.appSecret) {
       try {
@@ -106,7 +106,7 @@ export class ThreadsClient {
   // 긴 토큰은 60일이 지나면 끊기므로, 쓸 때마다 확인해서 일주일이 지났으면 갱신 (실패해도 일단 지금 토큰으로 진행)
   async #accessToken() {
     const token = await this.#load();
-    if (!token?.accessToken) throw new ThreadsError('쓰레드 연결이 필요합니다. ⚙️ 설정에서 쓰레드 토큰을 넣어주세요.', { status: 401 });
+    if (!token?.accessToken) throw new ThreadsError('스레드 연결이 필요합니다. ⚙️ 설정에서 스레드 토큰을 넣어주세요.', { status: 401 });
     if (this.now() - (token.refreshedAt || 0) > REFRESH_AFTER) {
       try {
         const r = await this.#call('/refresh_access_token', { params: { grant_type: 'th_refresh_token' }, token: token.accessToken });
@@ -121,8 +121,8 @@ export class ThreadsClient {
   // 글 올리기: 컨테이너 만들기 → 게시. 게시 준비가 덜 됐으면 잠깐 기다렸다 다시 시도
   async post({ message = '', link = '' }) {
     const text = (message.trim() ? message : link).trim();
-    if (!text) throw new ThreadsError('쓰레드에 올릴 글을 입력하세요.');
-    if ([...text].length > MAX_TEXT) throw new ThreadsError(`쓰레드는 ${MAX_TEXT}자까지만 올릴 수 있어요. (지금 ${[...text].length}자)`);
+    if (!text) throw new ThreadsError('스레드에 올릴 글을 입력하세요.');
+    if ([...text].length > MAX_TEXT) throw new ThreadsError(`스레드는 ${MAX_TEXT}자까지만 올릴 수 있어요. (지금 ${[...text].length}자)`);
     const token = await this.#accessToken();
     const container = await this.#call('me/threads', {
       method: 'POST',
@@ -139,7 +139,7 @@ export class ThreadsClient {
         await this.wait(2000 * (i + 1));
       }
     }
-    if (!published) throw new ThreadsError(`쓰레드 게시 실패: ${lastErr?.message}`, { status: lastErr?.status });
+    if (!published) throw new ThreadsError(`스레드 게시 실패: ${lastErr?.message}`, { status: lastErr?.status });
     let url;
     try {
       url = (await this.#call(published.id, { params: { fields: 'permalink' }, token })).permalink;

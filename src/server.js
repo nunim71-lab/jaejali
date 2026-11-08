@@ -163,11 +163,11 @@ export function createServer({ clients: initialClients, password = '', publicUrl
         return sendJson(res, 200, { ok: true });
       }
 
-      // 쓰레드: 화면에서 붙여넣은 토큰으로 연결 (앱 시크릿은 선택, 넣으면 짧은 토큰을 60일짜리로 바꿈)
+      // 스레드: 화면에서 붙여넣은 토큰으로 연결 (앱 시크릿은 선택, 넣으면 짧은 토큰을 60일짜리로 바꿈)
       if (req.method === 'POST' && url.pathname === '/api/threads/connect') {
         const { token, appSecret } = await readJson(req);
         if (appSecret && saveSettings) clients = await saveSettings({ THREADS_APP_SECRET: appSecret });
-        if (!clients.threads) throw new RequestError('쓰레드를 쓸 수 없습니다.');
+        if (!clients.threads) throw new RequestError('스레드를 쓸 수 없습니다.');
         return sendJson(res, 200, await clients.threads.connect(token));
       }
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>재잘이</title>
-<link rel="icon" href="/icon.png?v=1.6">
+<link rel="icon" href="/icon.png?v=1.7">
 <script>
   // 고른 색상 테마를 화면이 그려지기 전에 적용 (깜빡임 방지)
   try { document.documentElement.dataset.theme = localStorage.getItem('jaejali-theme') || 'black-gold'; } catch {}
@@ -85,7 +85,8 @@
   .nav.on { background:linear-gradient(160deg, var(--accent2), var(--accent)); color:var(--on-accent); font-weight:700; box-shadow:0 8px 16px -8px var(--accent); }
   .side .grow { flex:1; }
   .mini-conn { width:78px; font-size:10.5px; line-height:1.35; text-align:center; margin-top:8px; }
-  .mini-conn b { display:block; color:#fff; font-size:11px; white-space:nowrap; }
+  .mini-conn b { display:flex; align-items:center; justify-content:center; gap:2px; color:#fff; font-size:11px; white-space:nowrap; margin-bottom:2px; }
+  .mini-conn .ico { width:20px; height:20px; }
   .dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:3px; background:#9a95ab; }
   .dot.ok { background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.2); }
   .dot.err { background:#fb7185; box-shadow:0 0 0 3px rgba(251,113,133,.2); }
@@ -126,6 +127,20 @@
   .chip:has(input:checked) { color:var(--on-accent); border-color:transparent; background:linear-gradient(135deg, var(--accent2), var(--accent)); box-shadow:0 6px 12px -6px var(--accent); }
   .chip.fb:has(input:checked) { color:#fff; background:linear-gradient(135deg, var(--fb1), var(--navy)); box-shadow:0 6px 12px -6px var(--navy); }
   .chip.add { border-style:dashed; color:var(--accent); background:transparent; }
+  .ico { width:18px; height:18px; flex:none; vertical-align:-4px; }
+  /* 올릴 곳: 네이버 카페 · 페이스북 · 스레드 아이콘 버튼 */
+  .brand-btn { position:relative; width:52px; height:52px; border-radius:16px; display:grid; place-items:center; cursor:pointer;
+               background:var(--card); border:2px solid var(--line); transition:transform .1s, box-shadow .15s; }
+  .brand-btn input { display:none; }
+  .brand-btn svg { width:34px; height:34px; filter:grayscale(1); opacity:.4; transition:filter .15s, opacity .15s; }
+  .brand-btn:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent), 0 8px 14px -8px var(--accent); }
+  .brand-btn:has(input:checked) svg { filter:none; opacity:1; }
+  .brand-btn:has(input:checked)::after { content:"✓"; position:absolute; top:-7px; right:-7px; width:20px; height:20px; border-radius:50%;
+               background:var(--accent); color:var(--on-accent); font-size:12px; font-weight:800; display:grid; place-items:center; }
+  .brand-btn:active { transform:scale(.95); }
+  .brand-btn .tag2 { position:absolute; bottom:-8px; font-size:10px; padding:0 6px; border-radius:999px; background:var(--navy); color:#fff; }
+  .boards-pick { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:2px 0 0 4px; }
+  .boards-pick .chip { padding:3px 11px; font-size:12px; }
 
   .editor { flex:1; min-height:260px; display:flex; flex-direction:column; overflow:hidden; padding:0; }
   .editor .title { border:0; border-bottom:1.5px dashed var(--line); padding:13px 18px 10px; font-size:16px; font-weight:700; outline:none; background:transparent; }
@@ -232,9 +247,14 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-naver" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#03C75A"/><path d="M11.5 10.5h6.2l4.8 7.6v-7.6h6v19h-6.2l-4.8-7.6v7.6h-6z" fill="#fff"/></symbol>
+  <symbol id="ic-facebook" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#1877F2"/><path d="M22.4 32.5V21.6h3.6l.6-4.3h-4.2v-2.7c0-1.2.4-2.1 2.1-2.1h2.2V8.7c-.4-.1-1.7-.2-3.2-.2-3.2 0-5.4 1.9-5.4 5.5v3.3h-3.6v4.3h3.6v10.9z" fill="#fff"/></symbol>
+  <symbol id="ic-threads" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#000"/><path d="M26.6 19.2c-.1-.1-.3-.1-.4-.2-.2-4-2.4-6.3-6.1-6.3h-.1c-2.2 0-4 .9-5.1 2.6l2 1.4c.8-1.3 2.1-1.5 3.1-1.5 1.2 0 2.1.4 2.7 1.1.4.5.7 1.2.8 2.1-.9-.2-2-.2-3-.2-3 .2-4.9 1.9-4.8 4.3.1 1.2.7 2.3 1.7 2.9.9.6 2 .8 3.2.8 1.6-.1 2.8-.7 3.7-1.8.7-.8 1.1-1.9 1.2-3.2.8.5 1.3 1.1 1.6 1.8.5 1.2.5 3.2-1.1 4.8-1.4 1.4-3.1 2-5.6 2-2.8 0-4.9-.9-6.3-2.7-1.3-1.6-1.9-4-2-7 0-3 .7-5.4 2-7 1.4-1.7 3.5-2.6 6.3-2.7 2.8 0 5 .9 6.4 2.7.7.9 1.3 2 1.6 3.3l2.4-.6c-.4-1.6-1.1-3-2.1-4.2-1.9-2.3-4.6-3.5-8.2-3.6-3.6 0-6.4 1.2-8.2 3.6-1.7 2.1-2.5 5-2.6 8.6 0 3.6.9 6.5 2.6 8.6 1.9 2.3 4.6 3.5 8.2 3.6 3.2 0 5.4-.9 7.3-2.7 2.4-2.4 2.3-5.4 1.5-7.2-.5-1.3-1.6-2.4-3.1-3.1zm-5.4 5c-1.3.1-2.7-.5-2.7-1.8-.1-.9.6-2 2.8-2.1h.8c.8 0 1.6.1 2.3.2-.3 3.3-1.8 3.6-3.2 3.7z" fill="#fff"/></symbol>
+</svg>
 <div class="window">
   <header class="titlebar">
-    <img src="/icon.png?v=1.6" alt="" class="crow" title="눌러보세요! 까악">
+    <img src="/icon.png?v=1.7" alt="" class="crow" title="눌러보세요! 까악">
     <span class="brand">재잘이</span>
     <span class="badge">빌드 <span id="build">-</span></span>
     <span class="spacer"></span>
@@ -249,10 +269,10 @@
       <button class="nav" data-page="history" type="button"><span class="ic">🕘</span>올린 글</button>
       <button class="nav" data-page="settings" type="button"><span class="ic">⚙️</span>설정</button>
       <div class="grow"></div>
-      <div class="mini-conn hidden" id="miniNaver"><b><span class="dot" id="naverDot"></span>네이버 카페</b><span id="naverMini">확인 중</span></div>
-      <div class="mini-conn hidden" id="miniFb"><b><span class="dot" id="fbDot"></span>페이스북</b><span id="fbMini">확인 중</span></div>
-      <div class="mini-conn hidden" id="miniThreads"><b><span class="dot" id="threadsDot"></span>쓰레드</b><span id="threadsMini">확인 중</span></div>
-      <div class="mini-conn"><b><span class="dot manual"></span>페북·인스타</b>붙여넣기</div>
+      <div class="mini-conn hidden" id="miniNaver" title="네이버 카페"><b><span class="dot" id="naverDot"></span><svg class="ico"><use href="#ic-naver"/></svg></b><span id="naverMini">확인 중</span></div>
+      <div class="mini-conn hidden" id="miniFb" title="페이스북 페이지"><b><span class="dot" id="fbDot"></span><svg class="ico"><use href="#ic-facebook"/></svg> 페이지</b><span id="fbMini">확인 중</span></div>
+      <div class="mini-conn hidden" id="miniThreads" title="스레드"><b><span class="dot" id="threadsDot"></span><svg class="ico"><use href="#ic-threads"/></svg></b><span id="threadsMini">확인 중</span></div>
+      <div class="mini-conn" title="페이스북"><b><span class="dot manual"></span><svg class="ico"><use href="#ic-facebook"/></svg></b>붙여넣기</div>
     </nav>
 
     <main class="pages">
@@ -260,14 +280,14 @@
       <section class="page" id="page-write">
         <form class="compose" id="postForm">
           <div class="head"><h2>무엇을 재잘거려 볼까요?</h2><span class="muted">까마귀 재잘이가 타닥타닥 올려드려요 ✍️</span></div>
-          <div class="chips" id="targets">
-            <label class="chip hidden" id="fbTarget"><input type="checkbox" name="target" value="facebook" checked>📘 페이스북 페이지</label>
-            <span id="naverTargets" style="display:contents"></span>
-            <label class="chip hidden" id="threadsTarget"><input type="checkbox" name="target" value="threads">🧵 쓰레드</label>
-            <label class="chip fb" id="fbMeTarget"><input type="checkbox" name="target" value="fbme">👤 페이스북 내 계정</label>
-            <label class="chip fb" id="instaTarget"><input type="checkbox" name="target" value="insta">📸 인스타그램</label>
+          <div class="chips" id="targets" style="align-items:center; gap:12px">
+            <label class="brand-btn hidden" id="cafeBtn" title="네이버 카페"><input type="checkbox" id="cafeOn" checked><svg><use href="#ic-naver"/></svg></label>
+            <label class="brand-btn" id="fbMeTarget" title="페이스북 (복사해서 붙여넣기)"><input type="checkbox" name="target" value="fbme"><svg><use href="#ic-facebook"/></svg></label>
+            <label class="brand-btn hidden" id="threadsTarget" title="스레드"><input type="checkbox" name="target" value="threads"><svg><use href="#ic-threads"/></svg></label>
+            <label class="brand-btn hidden" id="fbTarget" title="페이스북 페이지 (자동)"><input type="checkbox" name="target" value="facebook"><svg><use href="#ic-facebook"/></svg><span class="tag2">페이지</span></label>
             <button class="chip add" type="button" data-go="boards">＋ 게시판</button>
           </div>
+          <div class="boards-pick hidden" id="naverTargets"></div>
           <div class="hint hidden" id="dupHint">💡 같은 글을 한 카페의 여러 게시판에 올리면 카페 규칙에 따라 "도배"로 볼 수 있어요.</div>
 
           <div class="card editor">
@@ -296,16 +316,16 @@
 
         <aside class="preview">
           <h3>미리보기 <span class="hint" style="font-weight:400">이렇게 올라가요</span></h3>
-          <div class="tabs"><button type="button" class="on" data-pv="cafe">☕ 카페</button><button type="button" data-pv="fb">👤 페북·인스타</button><button type="button" data-pv="threads">🧵 쓰레드</button></div>
+          <div class="tabs"><button type="button" class="on" data-pv="cafe" title="네이버 카페"><svg class="ico"><use href="#ic-naver"/></svg></button><button type="button" data-pv="fb" title="페이스북"><svg class="ico"><use href="#ic-facebook"/></svg></button><button type="button" data-pv="threads" title="스레드"><svg class="ico"><use href="#ic-threads"/></svg></button></div>
           <div class="card post" id="post">
-            <div class="who"><img src="/icon.png?v=1.6" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
+            <div class="who"><img src="/icon.png?v=1.7" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
             <h4 id="pvTitle"></h4>
             <p id="pvText"></p>
             <div class="pimg hidden" id="pvImg"><img alt=""><span></span></div>
             <div class="plink hidden" id="pvLink"></div>
           </div>
           <div class="results" id="status"></div>
-          <div class="bubble"><img src="/icon.png?v=1.6" alt="" class="crow" title="눌러보세요! 까악"><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
+          <div class="bubble"><img src="/icon.png?v=1.7" alt="" class="crow" title="눌러보세요! 까악"><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
         </aside>
       </section>
 
@@ -363,11 +383,11 @@
             <div class="row" style="margin-top:12px"><button class="btn" type="button" data-save>저장</button><span class="status" data-save-status></span></div>
           </div>
           <div class="card">
-            <div class="row" style="justify-content:space-between"><h3>🧵 쓰레드 연결</h3><span class="state" id="threadsState">확인 중…</span></div>
-            <div class="hint" style="margin-top:4px">메타 개발자 사이트의 쓰레드 앱에서 받은 <b>액세스 토큰</b>을 붙여넣으세요. 토큰은 60일마다 재잘이가 알아서 갱신해요. (쓰레드에는 글과 링크만 올라가요)</div>
+            <div class="row" style="justify-content:space-between"><h3>🧵 스레드 연결</h3><span class="state" id="threadsState">확인 중…</span></div>
+            <div class="hint" style="margin-top:4px">메타 개발자 사이트의 스레드 앱에서 받은 <b>액세스 토큰</b>을 붙여넣으세요. 토큰은 60일마다 재잘이가 알아서 갱신해요. (스레드에는 글과 링크만 올라가요)</div>
             <label class="field" for="threadsToken">액세스 토큰</label>
             <input class="input" type="password" id="threadsToken" autocomplete="off" placeholder="THQ... 로 시작하는 긴 글자">
-            <label class="field" for="threadsSecret">쓰레드 앱 시크릿 <span class="hint" style="font-weight:400">(선택 · 넣으면 1시간짜리 토큰도 60일짜리로 바꿔줘요)</span></label>
+            <label class="field" for="threadsSecret">스레드 앱 시크릿 <span class="hint" style="font-weight:400">(선택 · 넣으면 1시간짜리 토큰도 60일짜리로 바꿔줘요)</span></label>
             <input class="input" type="password" id="threadsSecret" autocomplete="off">
             <div class="row" style="margin-top:12px">
               <button class="btn" type="button" id="threadsConnect">연결하기</button>
@@ -395,8 +415,8 @@
       <li><b>⚙️ 설정</b>에서 네이버 개발자센터의 Client ID·Secret 을 넣고 저장해요. (처음 한 번)</li>
       <li><b>📋 게시판</b>에서 [네이버 로그인]을 누르고, 글 올릴 게시판 주소를 넣어요.</li>
       <li><b>✏️ 글쓰기</b>에서 올릴 곳을 고르고 글·사진·링크를 넣은 뒤 <b>까악! 올리기</b>!</li>
-      <li>쓰레드는 <b>⚙️ 설정 → 🧵 쓰레드 연결</b>에 토큰을 넣으면 자동으로 올라가요.</li>
-      <li>페이스북 내 계정·인스타그램은 [복사하고 열기] → 글쓰기 칸에서 Ctrl+V 로 붙여넣어요.</li>
+      <li>스레드는 <b>⚙️ 설정 → 🧵 스레드 연결</b>에 토큰을 넣으면 자동으로 올라가요.</li>
+      <li>페이스북은 [복사하고 페이스북 열기] → 글쓰기 칸에서 Ctrl+V 로 붙여넣어요.</li>
       <li>제목 줄의 🔊 로 "까악" 소리를 켜고 끌 수 있어요. 재잘이를 누르면 울어요!</li>
     </ol>
     <div class="hint">이 창(검은 창 포함)을 닫으면 재잘이도 꺼져요.</div>
@@ -406,8 +426,8 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const NAMES = { facebook: '페이스북 페이지', fbme: '페이스북 내 계정', insta: '인스타그램', threads: '쓰레드' };
-const MANUAL = ['fbme', 'insta']; // 자동으로 못 올려서 복사해서 붙여넣는 곳
+const NAMES = { facebook: '페이스북 페이지', fbme: '페이스북', threads: '스레드' };
+const MANUAL = ['fbme']; // 자동으로 못 올려서 복사해서 붙여넣는 곳
 const MAX_PHOTOS = 10;
 const THEMES = [
   { id: 'black-gold', name: '까마귀 블랙 & 골드', colors: ['#1c1b22', '#e0a91f', '#ffd166', '#f7f6f2'] },
@@ -482,16 +502,26 @@ function setState(node, text, kind) {
 function setDot(dot, kind) { dot.className = 'dot ' + (kind || ''); }
 
 function selectedTargets() {
-  return [...document.querySelectorAll('input[name=target]:checked')]
-    .filter((input) => !input.closest('label').classList.contains('hidden'))
-    .map((input) => input.value);
+  const out = [];
+  if (!$('cafeBtn').classList.contains('hidden') && $('cafeOn').checked) {
+    out.push(...[...$('naverTargets').querySelectorAll('input:checked')].map((i) => i.value));
+  }
+  for (const input of $('targets').querySelectorAll('input[name=target]:checked')) {
+    if (!input.closest('.hidden')) out.push(input.value);
+  }
+  return out;
 }
 
 function targetLabel(t) {
-  return NAMES[t] || document.querySelector(`input[name=target][value="${CSS.escape(t)}"]`)?.dataset.name || t;
+  return NAMES[t] || document.querySelector(`#naverTargets input[value="${CSS.escape(t)}"]`)?.dataset.name || t;
 }
 
 function updateForm() {
+  // 카페 버튼이 켜져 있고 게시판이 여러 개면, 아래에 게시판 고르기를 보여줌 (하나도 안 골랐으면 첫 번째)
+  const boardInputs = [...$('naverTargets').querySelectorAll('input')];
+  const cafeOn = !$('cafeBtn').classList.contains('hidden') && $('cafeOn').checked;
+  $('naverTargets').classList.toggle('hidden', !cafeOn || boardInputs.length < 2);
+  if (cafeOn && boardInputs.length && !boardInputs.some((i) => i.checked)) boardInputs[0].checked = true;
   const targets = selectedTargets();
   const naverTargets = targets.filter((t) => t.startsWith('naver:'));
   $('dupHint').classList.toggle('hidden', naverTargets.length < 2);
@@ -506,16 +536,18 @@ function updateForm() {
 // 등록한 게시판마다 "올릴 곳" 알약 버튼
 function renderNaverTargets(boards) {
   const box = $('naverTargets');
-  const checked = new Set(selectedTargets());
+  const checked = new Set([...box.querySelectorAll('input:checked')].map((i) => i.value));
   const first = !box.dataset.ready;
   box.innerHTML = '';
+  box.append(el('span', { className: 'hint', textContent: '게시판:' }));
   boards.forEach((b, i) => {
-    const input = el('input', { type: 'checkbox', name: 'target', value: b.id, checked: first ? i === 0 : checked.has(b.id) });
+    const input = el('input', { type: 'checkbox', value: b.id, checked: first ? i === 0 : checked.has(b.id) });
     input.dataset.name = `네이버 카페 · ${b.name}`;
     input.addEventListener('change', updateForm);
-    box.append(el('label', { className: 'chip' }, input, `☕ ${b.name}`));
+    box.append(el('label', { className: 'chip' }, input, b.name));
   });
   box.dataset.ready = '1';
+  $('cafeBtn').classList.toggle('hidden', !boards.length);
 }
 
 async function loadStatus() {
@@ -646,7 +678,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('#emojiPop, #e
 function updateCount() {
   const n = [...$('message').value].length;
   const over = selectedTargets().includes('threads') && n > 500;
-  $('count').textContent = `${n}자${photos.length ? ` · 사진 ${photos.length}장` : ''}${over ? ' · 쓰레드는 500자까지!' : ''}`;
+  $('count').textContent = `${n}자${photos.length ? ` · 사진 ${photos.length}장` : ''}${over ? ' · 스레드는 500자까지!' : ''}`;
   $('count').style.color = over ? 'var(--err)' : '';
 }
 
@@ -661,7 +693,7 @@ function updatePreview() {
   const link = $('link').value.trim();
   const cafe = pvMode === 'cafe';
   const board = selectedTargets().find((t) => t.startsWith('naver:'));
-  $('pvWhere').textContent = cafe ? `${board ? targetLabel(board).replace('네이버 카페 · ', '') : '게시판'} · 방금` : pvMode === 'threads' ? '쓰레드 · 방금' : '페이스북·인스타그램 · 방금';
+  $('pvWhere').textContent = cafe ? `${board ? targetLabel(board).replace('네이버 카페 · ', '') : '게시판'} · 방금` : pvMode === 'threads' ? '스레드 · 방금' : '페이스북 · 방금';
   $('pvTitle').textContent = cafe ? subjectOf(title, message) || '제목' : '';
   $('pvTitle').classList.toggle('hidden', !cafe);
   $('pvText').textContent = message || (cafe ? '' : '글을 쓰면 여기에 보여요');
@@ -691,7 +723,7 @@ document.querySelectorAll('[data-pv]').forEach((b) => b.addEventListener('click'
   updateCount(); updatePreview();
 }));
 $('scheduleOn').addEventListener('change', updateForm);
-document.querySelectorAll('input[name=target]').forEach((input) => input.addEventListener('change', updateForm));
+document.querySelectorAll('input[name=target], #cafeOn').forEach((input) => input.addEventListener('change', updateForm));
 
 // ---- 결과 ----
 function celebrate() {
@@ -706,17 +738,12 @@ function celebrate() {
 }
 
 function manualResult(r) {
-  // 페이스북 내 계정·인스타그램은 자동 게시가 막혀 있어서, 글(과 사진)을 복사하고 열어주는 것까지만 함
-  const insta = r.kind === 'insta';
-  const div = el('div', { className: 'result', textContent: insta
-    ? '📸 인스타그램: 버튼을 누르면 글이 복사되고 인스타그램이 열려요. [만들기] → 사진 고르기 → 문구 칸에 Ctrl+V 하세요.'
-    : '👉 페이스북 내 계정: 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 Ctrl+V 하세요.' });
-  const open = el('a', { className: 'btn small dark', href: insta ? 'https://www.instagram.com/' : 'https://www.facebook.com/', target: '_blank', rel: 'noopener',
-    textContent: insta ? '📋 복사하고 인스타그램 열기' : '📋 복사하고 페이스북 열기' });
+  // 페이스북 개인 계정은 자동 게시가 막혀 있어서, 글(과 사진)을 복사하고 열어주는 것까지만 함
+  const div = el('div', { className: 'result', textContent: '👉 페이스북: 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 Ctrl+V 하세요.' });
+  const open = el('a', { className: 'btn small dark', href: 'https://www.facebook.com/', target: '_blank', rel: 'noopener', textContent: '📋 복사하고 페이스북 열기' });
   open.onclick = () => { navigator.clipboard?.writeText(r.text).catch(() => {}); };
   const buttons = el('div', { className: 'row' }, open);
-  // 페이스북은 사진도 붙여넣기 가능 (인스타그램은 사진을 직접 골라야 함)
-  if (!insta) r.photos.forEach((p, i) => {
+  r.photos.forEach((p, i) => {
     const b = el('button', { type: 'button', className: 'btn small ghost', textContent: `📷 사진 ${i + 1} 복사` });
     b.onclick = async () => {
       try {
@@ -912,7 +939,7 @@ $('soundBtn').addEventListener('click', () => {
 document.querySelectorAll('.crow').forEach((c) => c.addEventListener('click', () => caw()));
 showSound();
 
-// ---- 쓰레드 연결 ----
+// ---- 스레드 연결 ----
 $('threadsConnect').addEventListener('click', async () => {
   const st = $('threadsStatus');
   st.className = 'status';
@@ -930,7 +957,7 @@ $('threadsConnect').addEventListener('click', async () => {
   }
 });
 $('threadsDisconnect').addEventListener('click', async () => {
-  if (!confirm('쓰레드 연결을 끊을까요? (다시 쓰려면 토큰을 다시 넣어야 해요)')) return;
+  if (!confirm('스레드 연결을 끊을까요? (다시 쓰려면 토큰을 다시 넣어야 해요)')) return;
   await api('/api/threads/disconnect', { method: 'POST' }).catch(() => {});
   $('threadsTarget').querySelector('input').checked = false;
   loadStatus();
@@ -955,7 +982,7 @@ $('postForm').addEventListener('submit', async (e) => {
   if (!message.trim() && !link && !photos.length) return fail('올릴 내용을 입력해 주세요.');
 
   const body = { targets: targets.filter((t) => !MANUAL.includes(t)), title, message, link };
-  if (targets.includes('threads') && [...message].length > 500) return fail('쓰레드는 500자까지만 올릴 수 있어요. 글을 줄이거나 쓰레드를 빼주세요.');
+  if (targets.includes('threads') && [...message].length > 500) return fail('스레드는 500자까지만 올릴 수 있어요. 글을 줄이거나 스레드를 빼주세요.');
   const manual = targets.filter((t) => MANUAL.includes(t))
     .map((t) => [t, { ok: true, manual: true, kind: t, name: NAMES[t], text: [message, link].filter(Boolean).join('\n\n'), photos: [...photos] }]);
   if (targets.includes('facebook') && $('scheduleOn').checked) {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>재잘이</title>
-<link rel="icon" href="/icon.png?v=1.8">
+<link rel="icon" href="/icon.png?v=1.9">
 <script>
   // 고른 색상 테마를 화면이 그려지기 전에 적용 (깜빡임 방지)
   try { document.documentElement.dataset.theme = localStorage.getItem('jaejali-theme') || 'black-gold'; } catch {}
@@ -50,14 +50,16 @@
     /* 전체 글꼴: 맑은 고딕 */
     font:14px/1.55 "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif; color:var(--text);
     background:radial-gradient(circle at 15% 10%, var(--body1) 0, transparent 40%), radial-gradient(circle at 90% 90%, var(--body2) 0, transparent 45%), var(--body3);
-    display:flex; align-items:center; justify-content:center; overflow:hidden;
+    /* safe center: 창이 화면보다 커도 위쪽이 잘리지 않게 */
+    display:flex; align-items:safe center; justify-content:safe center; overflow:hidden;
   }
   button, input, textarea { font:inherit; color:inherit; }
   .hidden { display:none !important; }
 
   /* ===== 앱 창 =====
      재잘이 창(앱 창)으로 열면 화면을 꽉 채우고, 큰 브라우저에서 열면 가운데 떠 있는 창처럼 보임 */
-  .window { width:100vw; height:100vh; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+  /* 100dvh: 폰 크롬은 주소창 때문에 100vh 가 실제 화면보다 커서 위가 잘림 → 실제로 보이는 높이로 */
+  .window { width:100%; height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
   @media (min-width:1120px) and (min-height:780px) {
     .window { width:1040px; height:720px; border-radius:22px; box-shadow:0 30px 60px -20px rgba(20,16,40,.45), 0 0 0 1px rgba(20,16,40,.08); }
   }
@@ -254,7 +256,7 @@
 </svg>
 <div class="window">
   <header class="titlebar">
-    <img src="/icon.png?v=1.8" alt="" class="crow" title="눌러보세요! 까악">
+    <img src="/icon.png?v=1.9" alt="" class="crow" title="눌러보세요! 까악">
     <span class="brand">재잘이</span>
     <span class="badge">빌드 <span id="build">-</span></span>
     <span class="spacer"></span>
@@ -318,14 +320,14 @@
           <h3>미리보기 <span class="hint" style="font-weight:400">이렇게 올라가요</span></h3>
           <div class="tabs"><button type="button" class="on" data-pv="cafe" title="네이버 카페"><svg class="ico"><use href="#ic-naver"/></svg></button><button type="button" data-pv="fb" title="페이스북"><svg class="ico"><use href="#ic-facebook"/></svg></button><button type="button" data-pv="threads" title="스레드"><svg class="ico"><use href="#ic-threads"/></svg></button></div>
           <div class="card post" id="post">
-            <div class="who"><img src="/icon.png?v=1.8" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
+            <div class="who"><img src="/icon.png?v=1.9" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
             <h4 id="pvTitle"></h4>
             <p id="pvText"></p>
             <div class="pimg hidden" id="pvImg"><img alt=""><span></span></div>
             <div class="plink hidden" id="pvLink"></div>
           </div>
           <div class="results" id="status"></div>
-          <div class="bubble"><img src="/icon.png?v=1.8" alt="" class="crow" title="눌러보세요! 까악"><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
+          <div class="bubble"><img src="/icon.png?v=1.9" alt="" class="crow" title="눌러보세요! 까악"><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
         </aside>
       </section>
 

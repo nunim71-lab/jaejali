@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>재잘이</title>
-<link rel="icon" href="/icon.png?v=1.9">
+<link rel="icon" href="/icon.png?v=1.10">
 <script>
   // 고른 색상 테마를 화면이 그려지기 전에 적용 (깜빡임 방지)
   try { document.documentElement.dataset.theme = localStorage.getItem('jaejali-theme') || 'black-gold'; } catch {}
@@ -94,7 +94,8 @@
   .dot.err { background:#fb7185; box-shadow:0 0 0 3px rgba(251,113,133,.2); }
   .dot.manual { background:var(--accent2); }
 
-  .pages { flex:1; min-width:0; display:flex; }
+  /* min-height:0: 내용이 길어도 이 칸 안에서 스크롤 (안 그러면 폰에서 위로 넘쳐 제목 줄을 덮음) */
+  .pages { flex:1; min-width:0; min-height:0; display:flex; }
   .page { flex:1; min-width:0; display:flex; overflow:auto; }
 
   /* 공통 */
@@ -256,7 +257,7 @@
 </svg>
 <div class="window">
   <header class="titlebar">
-    <img src="/icon.png?v=1.9" alt="" class="crow" title="눌러보세요! 까악">
+    <img src="/icon.png?v=1.10" alt="" class="crow" title="눌러보세요! 까악">
     <span class="brand">재잘이</span>
     <span class="badge">빌드 <span id="build">-</span></span>
     <span class="spacer"></span>
@@ -320,14 +321,14 @@
           <h3>미리보기 <span class="hint" style="font-weight:400">이렇게 올라가요</span></h3>
           <div class="tabs"><button type="button" class="on" data-pv="cafe" title="네이버 카페"><svg class="ico"><use href="#ic-naver"/></svg></button><button type="button" data-pv="fb" title="페이스북"><svg class="ico"><use href="#ic-facebook"/></svg></button><button type="button" data-pv="threads" title="스레드"><svg class="ico"><use href="#ic-threads"/></svg></button></div>
           <div class="card post" id="post">
-            <div class="who"><img src="/icon.png?v=1.9" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
+            <div class="who"><img src="/icon.png?v=1.10" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
             <h4 id="pvTitle"></h4>
             <p id="pvText"></p>
             <div class="pimg hidden" id="pvImg"><img alt=""><span></span></div>
             <div class="plink hidden" id="pvLink"></div>
           </div>
           <div class="results" id="status"></div>
-          <div class="bubble"><img src="/icon.png?v=1.9" alt="" class="crow" title="눌러보세요! 까악"><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
+          <div class="bubble"><img src="/icon.png?v=1.10" alt="" class="crow" title="눌러보세요! 까악"><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
         </aside>
       </section>
 

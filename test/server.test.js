@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from '../src/server.js';
+import { createServer, browserOpener } from '../src/server.js';
 
 async function withServer(options, fn) {
   const server = createServer({ lookupBoardName: async () => '', ...options });
@@ -200,4 +200,12 @@ test('the caw sound is served', async () => {
     assert.equal(res.headers.get('content-type'), 'audio/wav');
     assert.equal((await res.arrayBuffer()).byteLength > 1000, true);
   });
+});
+
+test('안드로이드 Termux 에서는 termux-open-url 로 화면을 엶', () => {
+  const addr = 'http://127.0.0.1:3000';
+  assert.deepEqual(browserOpener(addr, { env: { PREFIX: '/data/data/com.termux/files/usr' }, platform: 'android', chrome: undefined }), ['termux-open-url', [addr]]);
+  assert.deepEqual(browserOpener(addr, { env: { TERMUX_VERSION: '0.118' }, platform: 'linux', chrome: undefined }), ['termux-open-url', [addr]]);
+  assert.deepEqual(browserOpener(addr, { env: {}, platform: 'win32', chrome: 'C:\\chrome.exe' }), ['C:\\chrome.exe', [`--app=${addr}`, '--window-size=1060,780']]);
+  assert.deepEqual(browserOpener(addr, { env: {}, platform: 'win32', chrome: undefined }), ['cmd', ['/c', 'start', '', addr]]);
 });

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>재잘이</title>
-<link rel="icon" href="/icon.png?v=1.7">
+<link rel="icon" href="/icon.png?v=1.8">
 <script>
   // 고른 색상 테마를 화면이 그려지기 전에 적용 (깜빡임 방지)
   try { document.documentElement.dataset.theme = localStorage.getItem('jaejali-theme') || 'black-gold'; } catch {}
@@ -254,7 +254,7 @@
 </svg>
 <div class="window">
   <header class="titlebar">
-    <img src="/icon.png?v=1.7" alt="" class="crow" title="눌러보세요! 까악">
+    <img src="/icon.png?v=1.8" alt="" class="crow" title="눌러보세요! 까악">
     <span class="brand">재잘이</span>
     <span class="badge">빌드 <span id="build">-</span></span>
     <span class="spacer"></span>
@@ -318,14 +318,14 @@
           <h3>미리보기 <span class="hint" style="font-weight:400">이렇게 올라가요</span></h3>
           <div class="tabs"><button type="button" class="on" data-pv="cafe" title="네이버 카페"><svg class="ico"><use href="#ic-naver"/></svg></button><button type="button" data-pv="fb" title="페이스북"><svg class="ico"><use href="#ic-facebook"/></svg></button><button type="button" data-pv="threads" title="스레드"><svg class="ico"><use href="#ic-threads"/></svg></button></div>
           <div class="card post" id="post">
-            <div class="who"><img src="/icon.png?v=1.7" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
+            <div class="who"><img src="/icon.png?v=1.8" alt=""><div><b>나</b><span id="pvWhere">게시판 · 방금</span></div></div>
             <h4 id="pvTitle"></h4>
             <p id="pvText"></p>
             <div class="pimg hidden" id="pvImg"><img alt=""><span></span></div>
             <div class="plink hidden" id="pvLink"></div>
           </div>
           <div class="results" id="status"></div>
-          <div class="bubble"><img src="/icon.png?v=1.7" alt="" class="crow" title="눌러보세요! 까악"><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
+          <div class="bubble"><img src="/icon.png?v=1.8" alt="" class="crow" title="눌러보세요! 까악"><div id="crowSays">글을 쓰면 여기서 미리 보여드릴게요! 까악~</div></div>
         </aside>
       </section>
 
@@ -739,16 +739,36 @@ function celebrate() {
 
 function manualResult(r) {
   // 페이스북 개인 계정은 자동 게시가 막혀 있어서, 글(과 사진)을 복사하고 열어주는 것까지만 함
-  const div = el('div', { className: 'result', textContent: '👉 페이스북: 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에 Ctrl+V 하세요.' });
+  // 휴대폰(손가락으로 누르는 화면)에서는 Ctrl+V 대신 길게 눌러 붙여넣기
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const paste = touch ? '길게 눌러 [붙여넣기]' : 'Ctrl+V';
+  const div = el('div', { className: 'result', textContent: `👉 페이스북: 버튼을 누르면 글이 복사되고 페이스북이 열려요. 글쓰기 칸에서 ${paste} 하세요.` });
   const open = el('a', { className: 'btn small dark', href: 'https://www.facebook.com/', target: '_blank', rel: 'noopener', textContent: '📋 복사하고 페이스북 열기' });
   open.onclick = () => { navigator.clipboard?.writeText(r.text).catch(() => {}); };
   const buttons = el('div', { className: 'row' }, open);
+  // 휴대폰: 사진을 [공유] 메뉴로 페이스북 앱에 바로 보냄 (글은 먼저 복사해 둠)
+  if (touch && r.photos.length && navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })) {
+    const share = el('button', { type: 'button', className: 'btn small dark', textContent: `📤 글 복사 + 사진 ${r.photos.length}장 보내기` });
+    // 누른 순간 바로 공유 창을 열 수 있게 사진 파일을 미리 만들어 둠
+    const ready = Promise.all(r.photos.map(async (p, i) =>
+      new File([await (await fetch(p.url)).blob()], `photo${i + 1}.${p.type === 'image/png' ? 'png' : 'jpg'}`, { type: p.type || 'image/jpeg' })));
+    share.onclick = async () => {
+      try {
+        navigator.clipboard?.writeText(r.text).catch(() => {});
+        await navigator.share({ files: await ready });
+        share.textContent = '✅ 페이스북에서 글 칸을 길게 눌러 붙여넣기';
+      } catch (err) {
+        if (err?.name !== 'AbortError') alert('사진을 보내지 못했어요. 페이스북에서 [사진] 버튼으로 직접 넣어주세요.');
+      }
+    };
+    buttons.append(share);
+  }
   r.photos.forEach((p, i) => {
     const b = el('button', { type: 'button', className: 'btn small ghost', textContent: `📷 사진 ${i + 1} 복사` });
     b.onclick = async () => {
       try {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': photoPng(p) })]);
-        b.textContent = `✅ 사진 ${i + 1} → Ctrl+V`;
+        b.textContent = `✅ 사진 ${i + 1} → ${paste}`;
       } catch {
         alert('사진을 복사하지 못했어요. 페이스북에서 [사진/동영상] 버튼으로 직접 넣어주세요.');
       }

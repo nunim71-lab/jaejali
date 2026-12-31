@@ -249,15 +249,22 @@ export function createServer({ clients: initialClients, password = '', publicUrl
   });
 }
 
-// start.bat 으로 켰을 때만 브라우저를 자동으로 열어줌 (크롬이 있으면 크롬으로)
+// start.bat / start-android.sh 로 켰을 때만 브라우저를 자동으로 열어줌 (크롬이 있으면 크롬으로)
 function openBrowser(address) {
   if (process.env.OPEN_BROWSER !== '1') return;
-  const chrome = findChrome();
+  const [cmd, args] = browserOpener(address);
+  spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
+// 이 기기에서 화면을 여는 명령: [프로그램, [인자들]]
+export function browserOpener(address, { env = process.env, platform = process.platform, chrome = findChrome() } = {}) {
+  // 안드로이드 폰의 Termux 앱: 폰의 기본 브라우저(크롬)로 엶
+  if (env.TERMUX_VERSION || (env.PREFIX || '').includes('com.termux')) return ['termux-open-url', [address]];
   // 탭·주소창 없는 앱 창으로, 휴대폰 2대를 나란히 놓은 정도의 크기로 엶
-  const opener = chrome ? [chrome, [`--app=${address}`, '--window-size=1060,780']]
-    : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', address]]
-    : process.platform === 'darwin' ? ['open', [address]] : ['xdg-open', [address]];
-  spawn(opener[0], opener[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  if (chrome) return [chrome, [`--app=${address}`, '--window-size=1060,780']];
+  if (platform === 'win32') return ['cmd', ['/c', 'start', '', address]];
+  if (platform === 'darwin') return ['open', [address]];
+  return ['xdg-open', [address]];
 }
 
 function findChrome() {
